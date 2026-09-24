@@ -9,6 +9,8 @@ import (
 	"github.com/free5gc/openapi/models"
 	"github.com/free5gc/openapi/nrf/NFDiscovery"
 	sbi_metrics "github.com/free5gc/util/metrics/sbi"
+
+	"github.com/free5gc/nef/internal/logger"
 )
 
 type namfService struct {
@@ -159,6 +161,23 @@ func (s *namfService) DeleteAmfEventSubscription(subscriptionID string) (*models
 	if _, errRsp := client.IndividualSubscriptionDocumentApi.DeleteSubscription(ctx, &req); errRsp != nil {
 		switch apiErr := errRsp.(type) {
 		case openapi.GenericOpenAPIError:
+			// TS 29.518 clause 5.3.2.3 answers Unsubscribe with 204, and the
+			// generated client accepts only that - every other status, 2xx
+			// included, falls through to an error with no model, which surfaces as
+			// a bare "openapi error". SD-Core's AMF answers 200: the subscription
+			// really is deleted (its handler logs "Handle Delete AMF Event
+			// Subscription" and returns 200), so reporting a failure here would be
+			// wrong and would leave the caller believing it had leaked state.
+			//
+			// Any 2xx on a DELETE means the resource is gone, so that is what is
+			// acted on rather than the one status code the generator allowed.
+			if apiErr.ErrorStatus >= http.StatusOK &&
+				apiErr.ErrorStatus < http.StatusMultipleChoices {
+				logger.ConsumerLog.Debugf(
+					"AMF answered DELETE subscription[%s] with %d, not the 204 TS 29.518 specifies; "+
+						"treating it as deleted", subscriptionID, apiErr.ErrorStatus)
+				return nil, nil
+			}
 			switch errorModel := apiErr.Model().(type) {
 			case EventExposure.DeleteSubscriptionError:
 				return &errorModel.ProblemDetails, nil

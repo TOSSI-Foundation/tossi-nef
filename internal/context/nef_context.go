@@ -131,6 +131,7 @@ func (c *NefContext) NewAf(afID string) *AfData {
 		Subs:     make(map[string]*AfSubscription),
 		QosSubs:  make(map[string]*AfQosSubscription),
 		CpSubs:   make(map[string]*AfCpSubscription),
+		MonSubs:  make(map[string]*AfMonSubscription),
 		PfdTrans: make(map[string]*AfPfdTransaction),
 		Log:      logger.CtxLog.WithField(logger.FieldAFID, fmt.Sprintf("AF:%s", afID)),
 	}
@@ -192,6 +193,24 @@ func (c *NefContext) FindAfSub(CorrID string) (*AfData, *AfSubscription) {
 		af.Mu.RLock()
 		for _, sub := range af.Subs {
 			if sub.NotifCorreID == CorrID {
+				defer af.Mu.RUnlock()
+				return af, sub
+			}
+		}
+		af.Mu.RUnlock()
+	}
+	return nil, nil
+}
+
+// FindAfMonSub locates a monitoring-event subscription by the notifyCorrelationId
+// the AMF echoes back on a notification.
+func (c *NefContext) FindAfMonSub(corrID string) (*AfData, *AfMonSubscription) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	for _, af := range c.afs {
+		af.Mu.RLock()
+		for _, sub := range af.MonSubs {
+			if sub.NotifCorreID == corrID {
 				defer af.Mu.RUnlock()
 				return af, sub
 			}

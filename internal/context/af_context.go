@@ -16,9 +16,11 @@ type AfData struct {
 	NumTransID    uint64
 	NumQosSubscID uint64
 	NumCpSubscID  uint64
+	NumMonSubscID uint64
 	Subs          map[string]*AfSubscription
 	QosSubs       map[string]*AfQosSubscription
 	CpSubs        map[string]*AfCpSubscription
+	MonSubs       map[string]*AfMonSubscription
 	PfdTrans      map[string]*AfPfdTransaction
 	Mu            sync.RWMutex
 	Log           *logrus.Entry
@@ -81,4 +83,19 @@ func (a *AfData) IsAppIDExisted(appID string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// NewMonSub allocates a monitoring-event subscription for this AF, with its own id
+// counter for the same reason NewQosSub and NewCpSub have one: TS 29.122 numbers
+// each API's resources independently.
+func (a *AfData) NewMonSub(numCorreID uint64, monSub any) *AfMonSubscription {
+	a.NumMonSubscID++
+	sub := AfMonSubscription{
+		SubID:        strconv.FormatUint(a.NumMonSubscID, 10),
+		NotifCorreID: strconv.FormatUint(numCorreID, 10),
+		MonSub:       monSub,
+		Log:          a.Log.WithField(logger.FieldSubID, fmt.Sprintf("MONEVT:%d", a.NumMonSubscID)),
+	}
+	sub.Log.Infoln("New monitoring event subscription")
+	return &sub
 }

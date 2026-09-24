@@ -20,13 +20,14 @@ import (
 )
 
 const (
-	ServiceTraffInflu     string = "3gpp-traffic-influence"
-	ServiceAsSessWithQos  string = "3gpp-as-session-with-qos"
-	ServiceCpProvisioning string = "3gpp-cp-parameter-provisioning"
-	ServicePfdMng         string = "3gpp-pfd-management"
-	ServiceNefPfd         string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
-	ServiceNefOam         string = "nnef-oam"
-	ServiceNefCallback    string = "nnef-callback"
+	ServiceTraffInflu      string = "3gpp-traffic-influence"
+	ServiceAsSessWithQos   string = "3gpp-as-session-with-qos"
+	ServiceCpProvisioning  string = "3gpp-cp-parameter-provisioning"
+	ServiceMonitoringEvent string = "3gpp-monitoring-event"
+	ServicePfdMng          string = "3gpp-pfd-management"
+	ServiceNefPfd          string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
+	ServiceNefOam          string = "nnef-oam"
+	ServiceNefCallback     string = "nnef-callback"
 )
 
 const (
@@ -47,6 +48,7 @@ const (
 	TraffInfluResUriPrefix       = "/" + ServiceTraffInflu + "/v1"
 	AsSessWithQosResUriPrefix    = "/" + ServiceAsSessWithQos + "/v1"
 	CpProvisioningResUriPrefix   = "/" + ServiceCpProvisioning + "/v1"
+	MonitoringEventResUriPrefix  = "/" + ServiceMonitoringEvent + "/v1"
 	PfdMngResUriPrefix           = "/" + ServicePfdMng + "/v1"
 	NefPfdMngResUriPrefix        = "/" + ServiceNefPfd + "/v1"
 	NefOamResUriPrefix           = "/" + ServiceNefOam + "/v1"
@@ -134,6 +136,7 @@ func (c *Configuration) validate() (bool, error) {
 		case ServiceTraffInflu:
 		case ServiceAsSessWithQos:
 		case ServiceCpProvisioning:
+		case ServiceMonitoringEvent:
 		case ServiceNefCallback:
 		default:
 			err := errors.New(
@@ -578,6 +581,8 @@ func (c *Config) ServiceUri(name string) string {
 		return c.SbiUri() + AsSessWithQosResUriPrefix
 	case ServiceCpProvisioning:
 		return c.SbiUri() + CpProvisioningResUriPrefix
+	case ServiceMonitoringEvent:
+		return c.SbiUri() + MonitoringEventResUriPrefix
 	case ServicePfdMng:
 		return c.SbiUri() + PfdMngResUriPrefix
 	case ServiceNefPfd:

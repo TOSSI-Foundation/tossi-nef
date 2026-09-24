@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/free5gc/nef/internal/logger"
+	"github.com/free5gc/nef/internal/sbi/processor"
 	"github.com/free5gc/openapi"
 	"github.com/free5gc/openapi/models"
 	"github.com/free5gc/util/metrics/sbi"
@@ -16,6 +17,11 @@ func (s *Server) getCallbackRoutes() []Route {
 			Method:  http.MethodPost,
 			Pattern: "/notification/smf",
 			APIFunc: s.apiPostSmfNotification,
+		},
+		{
+			Method:  http.MethodPost,
+			Pattern: processor.AmfEventNotifyPath,
+			APIFunc: s.apiPostAmfEventNotification,
 		},
 	}
 }
@@ -41,4 +47,26 @@ func (s *Server) apiPostSmfNotification(gc *gin.Context) {
 	}
 
 	s.Processor().SmfNotification(gc, &eeNotif)
+}
+
+func (s *Server) apiPostAmfEventNotification(gc *gin.Context) {
+	var notif models.AmfEventNotification
+	reqBody, err := gc.GetRawData()
+	if err != nil {
+		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		pd := openapi.ProblemDetailsSystemFailure(err.Error())
+		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+		gc.JSON(http.StatusInternalServerError, pd)
+		return
+	}
+
+	if err = openapi.Deserialize(&notif, reqBody, "application/json"); err != nil {
+		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
+		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+		gc.JSON(http.StatusBadRequest, pd)
+		return
+	}
+
+	s.Processor().AmfEventNotification(gc, &notif)
 }

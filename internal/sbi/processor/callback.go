@@ -75,9 +75,22 @@ func postSmfEventExposureNotificationToAf(
 	eeNotif *models.NsmfEventExposureNotification,
 	requestCtx context.Context,
 ) error {
-	reqBody, err := openapi.Serialize(eeNotif, "application/json")
+	return postJSONToAf(notifDestination, eeNotif, requestCtx)
+}
+
+// postJSONToAf POSTs a notification body to an AF's notificationDestination,
+// carrying the OAuth2 token from requestCtx when there is one.
+//
+// Shared by every northbound callback: the transport, the token binding and the
+// response draining are identical whatever the payload, and only the body differs.
+func postJSONToAf(
+	notifDestination string,
+	payload any,
+	requestCtx context.Context,
+) error {
+	reqBody, err := openapi.Serialize(payload, "application/json")
 	if err != nil {
-		return fmt.Errorf("serialize SMF notification failed: %w", err)
+		return fmt.Errorf("serialize notification failed: %w", err)
 	}
 	if requestCtx == nil {
 		requestCtx = context.Background()

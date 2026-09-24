@@ -286,10 +286,22 @@ func searchNFServiceUri(nfProfile models.NrfNfDiscoveryNfProfile, serviceName mo
 	nfUri := ""
 	for _, service := range nfProfile.NfServices {
 		if service.ServiceName == serviceName && service.NfServiceStatus == nfServiceStatus {
+			// An FQDN identifies the host but not the port, and TS 29.510 keeps the
+			// port in the service's ipEndPoints whichever way the host is given. So
+			// the port has to be carried over here rather than dropped: without it
+			// every discovery of an FQDN-registered NF resolves to the scheme
+			// default, and an SBI on 29518 is dialled on 443.
+			//
+			// This is easy to miss because most free5GC NFs register an ipv4Address
+			// and no fqdn, so they take the ipEndPoints branch below - which does
+			// append the port - and appear to work. SD-Core's AMF registers
+			// "fqdn": "amf" with "ipEndPoints": [{"port": 29518}], and only then
+			// does the omission show.
+			port := serviceEndPointPort(service)
 			if service.Fqdn != "" {
-				nfUri = string(service.Scheme) + "://" + service.Fqdn
+				nfUri = uriFromHost(service.Scheme, service.Fqdn, port)
 			} else if nfProfile.Fqdn != "" {
-				nfUri = string(service.Scheme) + "://" + nfProfile.Fqdn
+				nfUri = uriFromHost(service.Scheme, nfProfile.Fqdn, port)
 			} else if service.ApiPrefix != "" {
 				u, err := url.Parse(service.ApiPrefix)
 				if err != nil {
@@ -311,6 +323,26 @@ func searchNFServiceUri(nfProfile models.NrfNfDiscoveryNfProfile, serviceName mo
 	}
 
 	return nfUri
+}
+
+// serviceEndPointPort returns the port an NF service listens on, or 0 when the
+// profile does not say.
+func serviceEndPointPort(service models.NrfNfDiscoveryNfService) int32 {
+	for _, point := range service.IpEndPoints {
+		if point.Port != 0 {
+			return point.Port
+		}
+	}
+	return 0
+}
+
+// uriFromHost joins a scheme, a host and a port. A zero port is left off, so the
+// scheme's default applies - which is what an NF profile carrying no port means.
+func uriFromHost(scheme models.UriScheme, host string, port int32) string {
+	if port == 0 {
+		return string(scheme) + "://" + host
+	}
+	return string(scheme) + "://" + host + ":" + strconv.Itoa(int(port))
 }
 
 func getUriFromIpEndPoint(scheme models.UriScheme, ipv4Address string, port int32) string {
