@@ -24,6 +24,7 @@ const (
 	ServiceAsSessWithQos   string = "3gpp-as-session-with-qos"
 	ServiceCpProvisioning  string = "3gpp-cp-parameter-provisioning"
 	ServiceMonitoringEvent string = "3gpp-monitoring-event"
+	ServiceBdt             string = "3gpp-bdt"
 	ServicePfdMng          string = "3gpp-pfd-management"
 	ServiceNefPfd          string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
 	ServiceNefOam          string = "nnef-oam"
@@ -49,6 +50,7 @@ const (
 	AsSessWithQosResUriPrefix    = "/" + ServiceAsSessWithQos + "/v1"
 	CpProvisioningResUriPrefix   = "/" + ServiceCpProvisioning + "/v1"
 	MonitoringEventResUriPrefix  = "/" + ServiceMonitoringEvent + "/v1"
+	BdtResUriPrefix              = "/" + ServiceBdt + "/v1"
 	PfdMngResUriPrefix           = "/" + ServicePfdMng + "/v1"
 	NefPfdMngResUriPrefix        = "/" + ServiceNefPfd + "/v1"
 	NefOamResUriPrefix           = "/" + ServiceNefOam + "/v1"
@@ -137,6 +139,7 @@ func (c *Configuration) validate() (bool, error) {
 		case ServiceAsSessWithQos:
 		case ServiceCpProvisioning:
 		case ServiceMonitoringEvent:
+		case ServiceBdt:
 		case ServiceNefCallback:
 		default:
 			err := errors.New(
@@ -583,6 +586,8 @@ func (c *Config) ServiceUri(name string) string {
 		return c.SbiUri() + CpProvisioningResUriPrefix
 	case ServiceMonitoringEvent:
 		return c.SbiUri() + MonitoringEventResUriPrefix
+	case ServiceBdt:
+		return c.SbiUri() + BdtResUriPrefix
 	case ServicePfdMng:
 		return c.SbiUri() + PfdMngResUriPrefix
 	case ServiceNefPfd:

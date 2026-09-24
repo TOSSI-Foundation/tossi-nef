@@ -17,10 +17,12 @@ type AfData struct {
 	NumQosSubscID uint64
 	NumCpSubscID  uint64
 	NumMonSubscID uint64
+	NumBdtSubscID uint64
 	Subs          map[string]*AfSubscription
 	QosSubs       map[string]*AfQosSubscription
 	CpSubs        map[string]*AfCpSubscription
 	MonSubs       map[string]*AfMonSubscription
+	BdtSubs       map[string]*AfBdtSubscription
 	PfdTrans      map[string]*AfPfdTransaction
 	Mu            sync.RWMutex
 	Log           *logrus.Entry
@@ -97,5 +99,19 @@ func (a *AfData) NewMonSub(numCorreID uint64, monSub any) *AfMonSubscription {
 		Log:          a.Log.WithField(logger.FieldSubID, fmt.Sprintf("MONEVT:%d", a.NumMonSubscID)),
 	}
 	sub.Log.Infoln("New monitoring event subscription")
+	return &sub
+}
+
+// NewBdtSub allocates a background-data-transfer subscription for this AF, with its
+// own id counter for the same reason the others have one: TS 29.122 numbers each
+// API's resources independently.
+func (a *AfData) NewBdtSub(bdt any) *AfBdtSubscription {
+	a.NumBdtSubscID++
+	sub := AfBdtSubscription{
+		SubID: strconv.FormatUint(a.NumBdtSubscID, 10),
+		Bdt:   bdt,
+		Log:   a.Log.WithField(logger.FieldSubID, fmt.Sprintf("BDT:%d", a.NumBdtSubscID)),
+	}
+	sub.Log.Infoln("New BDT subscription")
 	return &sub
 }

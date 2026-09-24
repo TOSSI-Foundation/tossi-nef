@@ -22,6 +22,7 @@ var (
 	QosLog       *logrus.Entry
 	CpProvLog    *logrus.Entry
 	MonEvtLog    *logrus.Entry
+	BdtLog       *logrus.Entry
 	PFDManageLog *logrus.Entry
 	PFDFLog      *logrus.Entry
 	OamLog       *logrus.Entry
@@ -57,6 +58,7 @@ func init() {
 	QosLog = NfLog.WithField(logger_util.FieldCategory, "AsSessQos")
 	CpProvLog = NfLog.WithField(logger_util.FieldCategory, "CpProv")
 	MonEvtLog = NfLog.WithField(logger_util.FieldCategory, "MonEvt")
+	BdtLog = NfLog.WithField(logger_util.FieldCategory, "BDT")
 	PFDManageLog = NfLog.WithField(logger_util.FieldCategory, "PFDMng")
 	PFDFLog = NfLog.WithField(logger_util.FieldCategory, "PFDF")
 	OamLog = NfLog.WithField(logger_util.FieldCategory, "OAM")

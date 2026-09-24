@@ -7,6 +7,7 @@ import (
 	"github.com/free5gc/openapi/amf/EventExposure"
 	"github.com/free5gc/openapi/nrf/NFDiscovery"
 	"github.com/free5gc/openapi/nrf/NFManagement"
+	"github.com/free5gc/openapi/pcf/BDTPolicyControl"
 	"github.com/free5gc/openapi/pcf/PolicyAuthorization"
 	"github.com/free5gc/openapi/udm/ParameterProvision"
 	"github.com/free5gc/openapi/udm/SubscriberDataManagement"
@@ -23,6 +24,7 @@ type Consumer struct {
 	// consumer services
 	*nnrfService
 	*npcfService
+	*npcfBdtService
 	*nudrService
 	*nudmService
 	*namfService
@@ -42,6 +44,12 @@ func NewConsumer(nef nef) (*Consumer, error) {
 	c.npcfService = &npcfService{
 		consumer: c,
 		clients:  make(map[string]*PolicyAuthorization.APIClient),
+	}
+
+	c.npcfBdtService = &npcfBdtService{
+		consumer: c,
+		clients:  make(map[string]*BDTPolicyControl.APIClient),
+		configs:  make(map[string]*BDTPolicyControl.Configuration),
 	}
 
 	c.nudrService = &nudrService{

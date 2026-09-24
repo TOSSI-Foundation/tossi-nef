@@ -31,6 +31,7 @@ type NefContext struct {
 	udmSdmUri      string
 	udmPpUri       string
 	amfEvtsUri     string
+	pcfBdtUri      string
 	numCorreID     uint64
 	OAuth2Required bool
 	afs            map[string]*AfData
@@ -71,6 +72,19 @@ func (c *NefContext) SetPcfPaUri(uri string) {
 	defer c.mu.Unlock()
 	c.pcfPaUri = uri
 	logger.CtxLog.Infof("Set pcfPaUri: [%s]", c.pcfPaUri)
+}
+
+func (c *NefContext) PcfBdtUri() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.pcfBdtUri
+}
+
+func (c *NefContext) SetPcfBdtUri(uri string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pcfBdtUri = uri
+	logger.CtxLog.Infof("Set pcfBdtUri: [%s]", c.pcfBdtUri)
 }
 
 func (c *NefContext) UdmPpUri() string {
@@ -132,6 +146,7 @@ func (c *NefContext) NewAf(afID string) *AfData {
 		QosSubs:  make(map[string]*AfQosSubscription),
 		CpSubs:   make(map[string]*AfCpSubscription),
 		MonSubs:  make(map[string]*AfMonSubscription),
+		BdtSubs:  make(map[string]*AfBdtSubscription),
 		PfdTrans: make(map[string]*AfPfdTransaction),
 		Log:      logger.CtxLog.WithField(logger.FieldAFID, fmt.Sprintf("AF:%s", afID)),
 	}
