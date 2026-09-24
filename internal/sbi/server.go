@@ -86,6 +86,26 @@ func NewServer(nef nef, tlsKeyLogPath string) (*Server, error) {
 			})
 			applyRoutes(oamGroup, s.getOamRoutes())
 
+		case factory.ServiceCpProvisioning:
+			// 3gpp-cp-parameter-provisioning is an AF-facing API (3GPP TS 29.122 5.10)
+			authCheck := nef_util.NewRouterAuthorizationCheck(
+				models.ServiceName(factory.ServiceCpProvisioning))
+			cpGroup := s.router.Group(factory.CpProvisioningResUriPrefix)
+			cpGroup.Use(func(c *gin.Context) {
+				authCheck.Check(c, s.Context())
+			})
+			applyRoutes(cpGroup, s.getCpProvisioningRoutes())
+
+		case factory.ServiceAsSessWithQos:
+			// 3gpp-as-session-with-qos is an AF-facing API (3GPP TS 29.122 4.4)
+			authCheck := nef_util.NewRouterAuthorizationCheck(
+				models.ServiceName(factory.ServiceAsSessWithQos))
+			qosGroup := s.router.Group(factory.AsSessWithQosResUriPrefix)
+			qosGroup.Use(func(c *gin.Context) {
+				authCheck.Check(c, s.Context())
+			})
+			applyRoutes(qosGroup, s.getAsSessionWithQoSRoutes())
+
 		case factory.ServiceTraffInflu:
 			// 3gpp-traffic-influence is an AF-facing API (3GPP TS 29.522);
 			authCheck := nef_util.NewRouterAuthorizationCheck(models.ServiceName_3GPP_TRAFFIC_INFLUENCE)

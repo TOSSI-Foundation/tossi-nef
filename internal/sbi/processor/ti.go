@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
+	nef_context "github.com/free5gc/nef/internal/context"
 	"github.com/free5gc/nef/internal/logger"
 	"github.com/free5gc/nef/pkg/factory"
 	"github.com/free5gc/openapi"
@@ -88,8 +89,21 @@ func (p *Processor) PostTrafficInfluenceSubscription(
 	}
 
 	if len(tiSub.Gpsi) > 0 || len(tiSub.Ipv4Addr) > 0 || len(tiSub.Ipv6Addr) > 0 {
-		// Single UE, sent to PCF
-		asc := p.convertTrafficInfluSubToAppSessionContext(tiSub, afSub.NotifCorreID)
+		// Single UE, sent to PCF.
+		//
+		// When the AF identified the UE by GPSI (an MSISDN or External Id) we
+		// must translate it to the internal SUPI first: the PCF binds an
+		// application session by SUPI, GPSI or UE address, and a GPSI it has
+		// never been told about matches nothing. Without this an AF that
+		// addresses a UE the way TS 29.522 intends - which is the only way a
+		// real AF can, since it cannot know the UE's assigned IP - reaches the
+		// PCF carrying no usable identifier at all.
+		supi, ok := p.resolveSupiForPcf(c, af, tiSub)
+		if !ok {
+			return
+		}
+
+		asc := p.convertTrafficInfluSubToAppSessionContext(tiSub, afSub.NotifCorreID, supi)
 		appSessId, pd, err := p.Consumer().PostAppSessions(asc)
 		switch {
 		case pd != nil:
@@ -226,7 +240,12 @@ func (p *Processor) PutIndividualTrafficInfluenceSubscription(
 
 	afSub.TiSub = tiSub
 	if afSub.AppSessID != "" {
-		asc := p.convertTrafficInfluSubToAppSessionContext(tiSub, afSub.NotifCorreID)
+		supi, ok := p.resolveSupiForPcf(c, af, tiSub)
+		if !ok {
+			return
+		}
+
+		asc := p.convertTrafficInfluSubToAppSessionContext(tiSub, afSub.NotifCorreID, supi)
 		appSessId, pd, err := p.Consumer().PostAppSessions(asc)
 
 		switch {
@@ -483,18 +502,78 @@ func (p *Processor) genNotificationUri() string {
 	return p.Config().ServiceUri(factory.ServiceNefCallback) + "/notification/smf"
 }
 
+// resolveSupiForPcf translates the subscription's GPSI into the internal SUPI so
+// the PCF can bind the application session on its SUPI branch.
+//
+// The PCF matches an AppSessionContext by SUPI, GPSI or UE address. A GPSI the
+// PCF was never told about matches nothing, so an AF that addresses the UE the
+// way TS 29.522 intends - by external identifier, the only way a real AF can,
+// since it cannot know the UE's assigned IP - would otherwise reach the PCF
+// carrying no usable identifier at all.
+//
+// Returns ok=false when it has already written an error response to the client.
+// An empty SUPI with ok=true is the normal result when the AF identified the UE
+// by address rather than by GPSI.
+//
+// 3GPP TS 29.503 clause 5.2.2.6 (Nudm_SDM ID translation).
+func (p *Processor) resolveSupiForPcf(
+	c *gin.Context,
+	af *nef_context.AfData,
+	tiSub *models.NefTrafficInfluSub,
+) (string, bool) {
+	if len(tiSub.Gpsi) == 0 {
+		return "", true
+	}
+
+	supi, pd, err := p.Consumer().GpsiToSupi(tiSub.Gpsi)
+	switch {
+	case pd != nil:
+		af.Log.Warnf("GPSI[%s] could not be translated: %s", tiSub.Gpsi, pd.Detail)
+		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+		c.JSON(int(pd.Status), pd)
+		return "", false
+	case err != nil:
+		af.Log.Errorf("GPSI[%s] translation failed: %v", tiSub.Gpsi, err)
+		problemDetails := openapi.ProblemDetailsSystemFailure("Query to UDM failed")
+		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
+		c.JSON(int(problemDetails.Status), problemDetails)
+		return "", false
+	}
+
+	af.Log.Infof("GPSI[%s] -> SUPI[%s]", tiSub.Gpsi, supi)
+	return supi, true
+}
+
 func (p *Processor) convertTrafficInfluSubToAppSessionContext(
 	tiSub *models.NefTrafficInfluSub,
 	notifCorreID string,
+	supi string,
 ) *models.AppSessionContext {
 	asc := &models.AppSessionContext{
 		AscReqData: &models.AppSessionContextReqData{
 			AfAppId: tiSub.AfAppId,
+			// Supi is set when the AF identified the UE by GPSI and the UDM
+			// resolved it. It lets the PCF bind the application session on its
+			// SUPI branch instead of having to match on the UE's IP address.
+			Supi: supi,
 			AfRoutReq: &models.AfRoutingRequirement{
 				AppReloc:    tiSub.AppReloInd,
 				RouteToLocs: tiSub.TrafficRoutes,
 				TempVals:    tiSub.TempValidities,
 			},
+			// NOTE: MedComponents are deliberately NOT set here, even though doing so
+			// would give the PCC rule the packet filters it currently lacks.
+			//
+			// omec PCF's media-component branch is
+			//     if medComp.MedSubComps != nil { ... }
+			//     else if medComp.AfAppId != "" { routeReq = medComp.AfRoutReq }
+			// and only the second branch feeds provisioningOfTrafficRoutingInfo. So
+			// supplying media components makes the PCF build a rule WITH flow filters
+			// but WITHOUT routeToLocs - losing the DNAI route, which is the whole point
+			// of traffic influence. Flow filters and a DNAI route are mutually
+			// exclusive until that branch is fixed upstream, and the route matters more.
+			//
+			// buildMedComponents (qos.go) is ready for the day it is fixed.
 			UeIpv4:    tiSub.Ipv4Addr,
 			UeIpv6:    tiSub.Ipv6Addr,
 			UeMac:     tiSub.MacAddr,
@@ -502,7 +581,6 @@ func (p *Processor) convertTrafficInfluSubToAppSessionContext(
 			SuppFeat:  tiSub.SuppFeat,
 			Dnn:       tiSub.Dnn,
 			SliceInfo: tiSub.Snssai,
-			// Supi: ,
 		},
 	}
 

@@ -20,11 +20,13 @@ import (
 )
 
 const (
-	ServiceTraffInflu  string = "3gpp-traffic-influence"
-	ServicePfdMng      string = "3gpp-pfd-management"
-	ServiceNefPfd      string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
-	ServiceNefOam      string = "nnef-oam"
-	ServiceNefCallback string = "nnef-callback"
+	ServiceTraffInflu     string = "3gpp-traffic-influence"
+	ServiceAsSessWithQos  string = "3gpp-as-session-with-qos"
+	ServiceCpProvisioning string = "3gpp-cp-parameter-provisioning"
+	ServicePfdMng         string = "3gpp-pfd-management"
+	ServiceNefPfd         string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
+	ServiceNefOam         string = "nnef-oam"
+	ServiceNefCallback    string = "nnef-callback"
 )
 
 const (
@@ -43,6 +45,8 @@ const (
 	NefMetricsDefaultNamespace   = "free5gc"
 	NefDefaultNrfUri             = "https://127.0.0.10:8000"
 	TraffInfluResUriPrefix       = "/" + ServiceTraffInflu + "/v1"
+	AsSessWithQosResUriPrefix    = "/" + ServiceAsSessWithQos + "/v1"
+	CpProvisioningResUriPrefix   = "/" + ServiceCpProvisioning + "/v1"
 	PfdMngResUriPrefix           = "/" + ServicePfdMng + "/v1"
 	NefPfdMngResUriPrefix        = "/" + ServiceNefPfd + "/v1"
 	NefOamResUriPrefix           = "/" + ServiceNefOam + "/v1"
@@ -128,12 +132,15 @@ func (c *Configuration) validate() (bool, error) {
 		case ServiceNefPfd:
 		case ServiceNefOam:
 		case ServiceTraffInflu:
+		case ServiceAsSessWithQos:
+		case ServiceCpProvisioning:
 		case ServiceNefCallback:
 		default:
 			err := errors.New(
 				"invalid serviceList[" + strconv.Itoa(i) + "]: " +
 					s.ServiceName + ", should be " + ServiceNefPfd + ", " +
-					ServiceNefOam + ", " + ServiceTraffInflu + ", or " + ServiceNefCallback,
+					ServiceNefOam + ", " + ServiceTraffInflu + ", " +
+					ServiceAsSessWithQos + ", " + ServiceCpProvisioning + ", or " + ServiceNefCallback,
 			)
 			return false, appendInvalid(err)
 		}
@@ -567,6 +574,10 @@ func (c *Config) ServiceUri(name string) string {
 	switch name {
 	case ServiceTraffInflu:
 		return c.SbiUri() + TraffInfluResUriPrefix
+	case ServiceAsSessWithQos:
+		return c.SbiUri() + AsSessWithQosResUriPrefix
+	case ServiceCpProvisioning:
+		return c.SbiUri() + CpProvisioningResUriPrefix
 	case ServicePfdMng:
 		return c.SbiUri() + PfdMngResUriPrefix
 	case ServiceNefPfd:

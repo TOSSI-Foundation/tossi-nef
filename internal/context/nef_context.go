@@ -28,6 +28,9 @@ type NefContext struct {
 	nfInstID       string // NF Instance ID
 	pcfPaUri       string
 	udrDrUri       string
+	udmSdmUri      string
+	udmPpUri       string
+	amfEvtsUri     string
 	numCorreID     uint64
 	OAuth2Required bool
 	afs            map[string]*AfData
@@ -70,6 +73,45 @@ func (c *NefContext) SetPcfPaUri(uri string) {
 	logger.CtxLog.Infof("Set pcfPaUri: [%s]", c.pcfPaUri)
 }
 
+func (c *NefContext) UdmPpUri() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.udmPpUri
+}
+
+func (c *NefContext) SetUdmPpUri(uri string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.udmPpUri = uri
+	logger.CtxLog.Infof("Set udmPpUri: [%s]", c.udmPpUri)
+}
+
+func (c *NefContext) AmfEvtsUri() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.amfEvtsUri
+}
+
+func (c *NefContext) SetAmfEvtsUri(uri string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.amfEvtsUri = uri
+	logger.CtxLog.Infof("Set amfEvtsUri: [%s]", c.amfEvtsUri)
+}
+
+func (c *NefContext) UdmSdmUri() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.udmSdmUri
+}
+
+func (c *NefContext) SetUdmSdmUri(uri string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.udmSdmUri = uri
+	logger.CtxLog.Infof("Set udmSdmUri: [%s]", c.udmSdmUri)
+}
+
 func (c *NefContext) UdrDrUri() string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
@@ -87,6 +129,8 @@ func (c *NefContext) NewAf(afID string) *AfData {
 	af := &AfData{
 		AfID:     afID,
 		Subs:     make(map[string]*AfSubscription),
+		QosSubs:  make(map[string]*AfQosSubscription),
+		CpSubs:   make(map[string]*AfCpSubscription),
 		PfdTrans: make(map[string]*AfPfdTransaction),
 		Log:      logger.CtxLog.WithField(logger.FieldAFID, fmt.Sprintf("AF:%s", afID)),
 	}

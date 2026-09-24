@@ -19,6 +19,8 @@ var (
 	ProcessorLog *logrus.Entry
 	UtilLog      *logrus.Entry
 	TrafInfluLog *logrus.Entry
+	QosLog       *logrus.Entry
+	CpProvLog    *logrus.Entry
 	PFDManageLog *logrus.Entry
 	PFDFLog      *logrus.Entry
 	OamLog       *logrus.Entry
@@ -51,6 +53,8 @@ func init() {
 	ProcessorLog = NfLog.WithField(logger_util.FieldCategory, "Proc")
 	UtilLog = NfLog.WithField(logger_util.FieldCategory, "Util")
 	TrafInfluLog = NfLog.WithField(logger_util.FieldCategory, "TraffInfl")
+	QosLog = NfLog.WithField(logger_util.FieldCategory, "AsSessQos")
+	CpProvLog = NfLog.WithField(logger_util.FieldCategory, "CpProv")
 	PFDManageLog = NfLog.WithField(logger_util.FieldCategory, "PFDMng")
 	PFDFLog = NfLog.WithField(logger_util.FieldCategory, "PFDF")
 	OamLog = NfLog.WithField(logger_util.FieldCategory, "OAM")

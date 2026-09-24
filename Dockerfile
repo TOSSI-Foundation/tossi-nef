@@ -8,6 +8,10 @@ ARG DEBUG_TOOLS
 # Install debug tools ~ 100MB (if DEBUG_TOOLS is set to true)
 RUN if [ "$DEBUG_TOOLS" = "true" ] ; then apk add -U vim strace net-tools curl netcat-openbsd ; fi
 
+# tini: the free5gc-helm chart invokes "/sbin/tini -- ./nef"; the upstream published
+# image ships it but this Dockerfile did not, so a naive build breaks that command.
+RUN apk add --no-cache tini
+
 Run addgroup -S free5gc && adduser -S free5gc
 Run mkdir -p /free5gc && chown -R free5gc:free5gc /free5gc
 USER free5gc

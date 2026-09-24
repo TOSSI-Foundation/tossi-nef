@@ -1,0 +1,99 @@
+package sbi
+
+import (
+	"net/http"
+
+	"github.com/free5gc/nef/internal/logger"
+	"github.com/free5gc/openapi"
+	"github.com/free5gc/openapi/models"
+	"github.com/free5gc/util/metrics/sbi"
+	"github.com/gin-gonic/gin"
+)
+
+// AsSessionWithQoS - 3GPP TS 29.122 clause 4.4
+//
+// Resource structure: {apiRoot}/3gpp-as-session-with-qos/v1/{scsAsId}/subscriptions[/{subscriptionId}]
+func (s *Server) getAsSessionWithQoSRoutes() []Route {
+	return []Route{
+		{
+			Method:  http.MethodGet,
+			Pattern: "/:scsAsID/subscriptions",
+			APIFunc: s.apiGetAsSessionWithQoSSubscriptions,
+		},
+		{
+			Method:  http.MethodPost,
+			Pattern: "/:scsAsID/subscriptions",
+			APIFunc: s.apiPostAsSessionWithQoSSubscription,
+		},
+		{
+			Method:  http.MethodGet,
+			Pattern: "/:scsAsID/subscriptions/:subID",
+			APIFunc: s.apiGetIndividualAsSessionWithQoSSubscription,
+		},
+		{
+			Method:  http.MethodPut,
+			Pattern: "/:scsAsID/subscriptions/:subID",
+			APIFunc: s.apiPutIndividualAsSessionWithQoSSubscription,
+		},
+		{
+			Method:  http.MethodDelete,
+			Pattern: "/:scsAsID/subscriptions/:subID",
+			APIFunc: s.apiDeleteIndividualAsSessionWithQoSSubscription,
+		},
+	}
+}
+
+// decodeQosSub reads and deserialises an AsSessionWithQoSSubscription request
+// body, writing the error response itself and returning ok=false on failure.
+func decodeQosSub(gc *gin.Context) (*models.AsSessionWithQoSSubscription, bool) {
+	var qosSub models.AsSessionWithQoSSubscription
+
+	reqBody, err := gc.GetRawData()
+	if err != nil {
+		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		pd := openapi.ProblemDetailsSystemFailure(err.Error())
+		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+		gc.JSON(http.StatusInternalServerError, pd)
+		return nil, false
+	}
+
+	if err = openapi.Deserialize(&qosSub, reqBody, "application/json"); err != nil {
+		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
+		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
+		gc.JSON(http.StatusBadRequest, pd)
+		return nil, false
+	}
+	return &qosSub, true
+}
+
+func (s *Server) apiGetAsSessionWithQoSSubscriptions(gc *gin.Context) {
+	s.Processor().GetAsSessionWithQoSSubscriptions(gc, gc.Param("scsAsID"))
+}
+
+func (s *Server) apiPostAsSessionWithQoSSubscription(gc *gin.Context) {
+	qosSub, ok := decodeQosSub(gc)
+	if !ok {
+		return
+	}
+	s.Processor().PostAsSessionWithQoSSubscription(gc, gc.Param("scsAsID"), qosSub)
+}
+
+func (s *Server) apiGetIndividualAsSessionWithQoSSubscription(gc *gin.Context) {
+	s.Processor().GetIndividualAsSessionWithQoSSubscription(
+		gc, gc.Param("scsAsID"), gc.Param("subID"))
+}
+
+func (s *Server) apiPutIndividualAsSessionWithQoSSubscription(gc *gin.Context) {
+	qosSub, ok := decodeQosSub(gc)
+	if !ok {
+		return
+	}
+	s.Processor().PutIndividualAsSessionWithQoSSubscription(
+		gc, gc.Param("scsAsID"), gc.Param("subID"), qosSub)
+}
+
+func (s *Server) apiDeleteIndividualAsSessionWithQoSSubscription(gc *gin.Context) {
+	s.Processor().DeleteIndividualAsSessionWithQoSSubscription(
+		gc, gc.Param("scsAsID"), gc.Param("subID"))
+}

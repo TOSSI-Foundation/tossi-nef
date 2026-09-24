@@ -11,13 +11,17 @@ import (
 )
 
 type AfData struct {
-	AfID       string
-	NumSubscID uint64
-	NumTransID uint64
-	Subs       map[string]*AfSubscription
-	PfdTrans   map[string]*AfPfdTransaction
-	Mu         sync.RWMutex
-	Log        *logrus.Entry
+	AfID          string
+	NumSubscID    uint64
+	NumTransID    uint64
+	NumQosSubscID uint64
+	NumCpSubscID  uint64
+	Subs          map[string]*AfSubscription
+	QosSubs       map[string]*AfQosSubscription
+	CpSubs        map[string]*AfCpSubscription
+	PfdTrans      map[string]*AfPfdTransaction
+	Mu            sync.RWMutex
+	Log           *logrus.Entry
 }
 
 func (a *AfData) NewSub(numCorreID uint64, tiSub *models.NefTrafficInfluSub) *AfSubscription {
@@ -29,6 +33,33 @@ func (a *AfData) NewSub(numCorreID uint64, tiSub *models.NefTrafficInfluSub) *Af
 		Log:          a.Log.WithField(logger.FieldSubID, fmt.Sprintf("SUB:%d", a.NumSubscID)),
 	}
 	sub.Log.Infoln("New subscription")
+	return &sub
+}
+
+// NewQosSub allocates an AsSessionWithQoS subscription for this AF. The id
+// counter is separate from the traffic-influence one: see AfQosSubscription.
+func (a *AfData) NewQosSub(qosSub *models.AsSessionWithQoSSubscription) *AfQosSubscription {
+	a.NumQosSubscID++
+	sub := AfQosSubscription{
+		SubID:  strconv.FormatUint(a.NumQosSubscID, 10),
+		QosSub: qosSub,
+		Log:    a.Log.WithField(logger.FieldSubID, fmt.Sprintf("QOS:%d", a.NumQosSubscID)),
+	}
+	sub.Log.Infoln("New AsSessionWithQoS subscription")
+	return &sub
+}
+
+// NewCpSub allocates a CP-provisioning subscription for this AF, with its own id
+// counter for the same reason NewQosSub has one: TS 29.122 numbers each API's
+// resources independently.
+func (a *AfData) NewCpSub(cpInfo any) *AfCpSubscription {
+	a.NumCpSubscID++
+	sub := AfCpSubscription{
+		SubID:  strconv.FormatUint(a.NumCpSubscID, 10),
+		CpInfo: cpInfo,
+		Log:    a.Log.WithField(logger.FieldSubID, fmt.Sprintf("CPPROV:%d", a.NumCpSubscID)),
+	}
+	sub.Log.Infoln("New CP provisioning subscription")
 	return &sub
 }
 
