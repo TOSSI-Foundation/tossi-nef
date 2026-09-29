@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime/debug"
 	"sync"
+	"time"
 
 	nef_context "github.com/free5gc/nef/internal/context"
 	"github.com/free5gc/nef/internal/logger"
@@ -184,11 +185,65 @@ func (a *NefApp) registerToNrf(ctx context.Context) error {
 
 	_, NfInstID, err := a.consumer.RegisterNFInstance(ctx, nefContext)
 	if err != nil {
-		return fmt.Errorf("failed to register NSSF to NRF: %s", err.Error())
+		return fmt.Errorf("failed to register NEF to NRF: %s", err.Error())
 	}
 	a.nefCtx.SetNfInstID(NfInstID)
 
 	return nil
+}
+
+// keepAliveWithNrf renews the NEF's NF profile for as long as the app runs.
+//
+// An NRF that implements profile expiry drops any NF that stops checking in, and a
+// registration on its own is therefore good for minutes, not for the life of the pod.
+// The NEF notices nothing when it is dropped - it keeps working, because the URIs it
+// discovered are cached - so the failure is invisible from the inside while every
+// other NF quietly loses the ability to discover it.
+//
+// A failed heartbeat is treated as "the NRF has forgotten us" and answered by
+// registering again, which is the recovery the spec intends and also covers an NRF
+// restart.
+//
+// 3GPP TS 29.510 clause 6.1.6.2.6.
+func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
+	defer func() {
+		if p := recover(); p != nil {
+			logger.MainLog.Errorf("panic in the NRF keep-alive loop: %v\n%s", p, string(debug.Stack()))
+		}
+		a.wg.Done()
+	}()
+
+	interval := consumer.DefaultNfHeartbeatInterval
+	for {
+		select {
+		case <-ctx.Done():
+			logger.MainLog.Infoln("stopping the NRF keep-alive loop")
+			return
+		case <-time.After(interval):
+		}
+
+		profile, pd, err := a.consumer.UpdateNFInstance()
+		if err != nil || pd != nil {
+			if pd != nil {
+				logger.MainLog.Warnf("NRF refused the heartbeat (%d %s); registering again",
+					pd.Status, pd.Detail)
+			} else {
+				logger.MainLog.Warnf("NRF heartbeat failed (%v); registering again", err)
+			}
+			if regErr := a.registerToNrf(ctx); regErr != nil {
+				logger.MainLog.Errorf("re-register to NRF failed: %+v", regErr)
+			} else {
+				logger.MainLog.Infoln("re-registered to NRF after a failed heartbeat")
+			}
+			continue
+		}
+
+		// Honour the NRF's own interval when it states one; SD-Core's does not.
+		if profile != nil && profile.HeartBeatTimer > 0 {
+			interval = time.Duration(profile.HeartBeatTimer) * time.Second
+		}
+		logger.MainLog.Debugf("NRF heartbeat ok, next in %s", interval)
+	}
 }
 
 func (a *NefApp) Start() error {
@@ -212,6 +267,9 @@ func (a *NefApp) Start() error {
 		logger.MainLog.Errorf("register to NRF failed: %+v", err)
 	} else {
 		logger.MainLog.Infoln("register to NRF successfully")
+		// Registering is not enough on its own - see keepAliveWithNrf.
+		a.wg.Add(1)
+		go a.keepAliveWithNrf(a.ctx)
 	}
 
 	a.WaitRoutineStopped()

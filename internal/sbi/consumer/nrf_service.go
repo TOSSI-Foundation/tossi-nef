@@ -165,6 +165,77 @@ func (s *nnrfService) RegisterNFInstance(ctx context.Context, nefCtx *nef_contex
 	return resourceNrfUri, retrieveNfInstanceId, err
 }
 
+// DefaultNfHeartbeatInterval is how often the NEF renews its NF profile when the
+// NRF does not say. It is deliberately well under the shortest expiry observed in
+// the field: SD-Core's NRF prunes a non-heartbeating profile after about 240 s, so
+// 30 s leaves room for several retries before the profile is lost.
+const DefaultNfHeartbeatInterval = 30 * time.Second
+
+// UpdateNFInstance renews the NEF's NF profile in the NRF - an NF heartbeat.
+//
+// Without this the NEF registers once and then silently disappears: an NRF that
+// implements profile expiry (SD-Core sets nfProfileExpiryEnable) prunes any profile
+// whose NF stops checking in. Nothing the NEF *initiates* breaks when that happens,
+// because it caches the URIs it discovered, which is exactly why the problem is easy
+// to miss - what breaks is every other NF's ability to discover the NEF. An SMF then
+// cannot find nnef-pfdmanagement to deliver a PFD change notification.
+//
+// The returned profile is the NRF's answer; its heartBeatTimer, when non-zero, is the
+// interval the NRF wants and overrides the default above.
+//
+// 3GPP TS 29.510 clause 5.2.2.3 (NFUpdate, "NF heartbeat" in clause 6.1.6.2.6).
+func (s *nnrfService) UpdateNFInstance() (*models.NrfNfManagementNfProfile, *models.ProblemDetails, error) {
+	nfInstID := s.consumer.Context().NfInstID()
+	if nfInstID == "" {
+		return nil, nil, openapi.ReportError("no NF instance id to heartbeat with")
+	}
+
+	client := s.getNFManagementClient(s.consumer.Config().NrfUri())
+	if client == nil {
+		return nil, nil, openapi.ReportError("could not initialize the NFManagement client")
+	}
+
+	ctx, _, err := s.consumer.Context().GetTokenCtx(models.ServiceName_NNRF_NFM,
+		models.NrfNfManagementNfType_NRF)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	req := &NFManagement.UpdateNFInstanceRequest{
+		NfInstanceID: &nfInstID,
+		PatchItem: []models.PatchItem{
+			{
+				Op:    models.PatchOperation_REPLACE,
+				Path:  "/nfStatus",
+				Value: models.NrfNfManagementNfStatus_REGISTERED,
+			},
+		},
+	}
+
+	rsp, errRsp := client.NFInstanceIDDocumentApi.UpdateNFInstance(ctx, req)
+	if errRsp != nil {
+		switch apiErr := errRsp.(type) {
+		case openapi.GenericOpenAPIError:
+			switch errorModel := apiErr.Model().(type) {
+			case NFManagement.UpdateNFInstanceError:
+				return nil, &errorModel.ProblemDetails, nil
+			case error:
+				return nil, openapi.ProblemDetailsSystemFailure(errorModel.Error()), nil
+			default:
+				return nil, nil, openapi.ReportError("openapi error")
+			}
+		case error:
+			return nil, openapi.ProblemDetailsSystemFailure(apiErr.Error()), nil
+		default:
+			return nil, nil, openapi.ReportError("server no response")
+		}
+	}
+	if rsp == nil {
+		return nil, nil, openapi.ReportError("empty response from NRF")
+	}
+	return &rsp.NrfNfManagementNfProfile, nil, nil
+}
+
 func (s *nnrfService) buildNfProfile() (
 	profile *models.NrfNfManagementNfProfile, err error,
 ) {
