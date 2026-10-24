@@ -1,27 +1,39 @@
-FROM alpine:3.13
+FROM golang:1.27.2-bookworm AS builder
 
-LABEL description="free5GC NEF service" version="Stage 3"
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath \
+    -ldflags "-s -w -X github.com/free5gc/util/version.VERSION=${VERSION}" \
+    -o /out/nef ./cmd
 
-ENV F5GC_MODULE nef
-ARG DEBUG_TOOLS
+FROM alpine:3.24 AS nef
 
-# Install debug tools ~ 100MB (if DEBUG_TOOLS is set to true)
-RUN if [ "$DEBUG_TOOLS" = "true" ] ; then apk add -U vim strace net-tools curl netcat-openbsd ; fi
+ARG VERSION=dev
+ARG VCS_URL=unknown
+ARG VCS_REF=unknown
+ARG BUILD_DATE=unknown
 
-# tini: the free5gc-helm chart invokes "/sbin/tini -- ./nef"; the upstream published
-# image ships it but this Dockerfile did not, so a naive build breaks that command.
-RUN apk add --no-cache tini
+LABEL org.opencontainers.image.source="${VCS_URL}" \
+    org.opencontainers.image.version="${VERSION}" \
+    org.opencontainers.image.created="${BUILD_DATE}" \
+    org.opencontainers.image.revision="${VCS_REF}" \
+    org.opencontainers.image.title="nef" \
+    org.opencontainers.image.description="TOSSI Core NEF Network Function" \
+    org.opencontainers.image.vendor="TOSSI" \
+    org.opencontainers.image.licenses="Apache-2.0"
 
-Run addgroup -S free5gc && adduser -S free5gc
-Run mkdir -p /free5gc && chown -R free5gc:free5gc /free5gc
-USER free5gc
+# tini runs the NEF as PID 1 so it receives SIGTERM and deregisters cleanly
+RUN apk add --no-cache tini ca-certificates && \
+    addgroup -S tossi && adduser -S -G tossi tossi && \
+    mkdir -p /tossi/config /tossi/cert /tossi/log && chown -R tossi:tossi /tossi
 
-# Set working dir
-WORKDIR /free5gc
-RUN mkdir -p config/ cert/ log/
+USER tossi
+WORKDIR /tossi
+COPY --from=builder /out/nef ./
 
-# Copy executable
-COPY build/bin/${F5GC_MODULE} ./
-
-# Exposed ports
-EXPOSE 8000
+EXPOSE 29505
+ENTRYPOINT ["/sbin/tini", "--", "./nef"]
+CMD ["-c", "./config/nefcfg.yaml"]
