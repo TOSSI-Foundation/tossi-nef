@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 TOSSI Foundation
+# SPDX-License-Identifier: Apache-2.0
+
 # NEF deployed alongside TOSSI Core.
 # - speaks HTTPS to TOSSI Core's SBI (scheme https, NRF on 29510)
 # - trusts TOSSI Core's CA via SSL_CERT_FILE (Go honours it) -> no code change, no insecure-skip

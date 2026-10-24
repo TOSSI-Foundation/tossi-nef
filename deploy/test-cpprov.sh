@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 TOSSI Foundation
+# SPDX-License-Identifier: Apache-2.0
+
 # Prove Nnef_ParameterProvision (TS 29.122 clause 5.10) works end to end:
 # AF -> NEF -> Nudm_ParameterProvision -> UDR -> Mongo.
 #

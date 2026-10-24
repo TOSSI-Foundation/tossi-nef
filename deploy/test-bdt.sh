@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 TOSSI Foundation
+# SPDX-License-Identifier: Apache-2.0
+
 # Prove Nnef_BDTPNegotiation (TS 29.122 clause 5.9) works end to end:
 # AF -> NEF -> Npcf_BDTPolicyControl -> PCF -> UDR -> Mongo.
 #

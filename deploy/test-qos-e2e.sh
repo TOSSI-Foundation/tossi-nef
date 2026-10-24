@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 TOSSI Foundation
+# SPDX-License-Identifier: Apache-2.0
+
 # Prove an AF's QoS request reaches the USER PLANE, not just the PCF.
 # AF -> NEF -> Npcf_PolicyAuthorization -> PCF -> SMF -> PFCP -> BESS UPF.
 #

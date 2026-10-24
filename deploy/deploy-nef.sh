@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 TOSSI Foundation
+# SPDX-License-Identifier: Apache-2.0
+
 # Deploy the NEF into a running TOSSI Core.
 #
 #   IMAGE=docker.io/tossi/nef:<tag> deploy/deploy-nef.sh
