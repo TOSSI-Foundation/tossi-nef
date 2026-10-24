@@ -1363,7 +1363,7 @@ func initNRFDiscPCFStub() {
 				},
 				PcfInfo: &models.PcfInfo{
 					DnnList: []string{
-						"free5gc",
+						"tossi",
 						"internet",
 					},
 				},

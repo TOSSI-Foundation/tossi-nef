@@ -95,7 +95,7 @@ UEIP=$(sudo ip netns exec ran ip -4 -o addr show uesimtun0 2>/dev/null | grep -P
 incluster "
 N=https://nef:29505; U=https://udr:29504; h='-H Content-Type:application/json'
 r(){ printf '    %-40s' \"\$1\"; shift; c=\$(curl -sk -o /tmp/o -w '%{http_code}' \"\$@\"); printf '%s  %s\n' \"\$c\" \"\$(head -c 110 /tmp/o)\"; }
-# the AF must exist first: only a TI POST creates it (free5GC quirk)
+# the AF must exist first: only a TI POST creates it (upstream NEF behaviour)
 cat > /tmp/ti.json <<'EOF'
 {\"afAppId\":\"verify-app\",\"dnn\":\"internet\",\"anyUeInd\":true,
  \"notificationDestination\":\"http://af.example.com:8080/n\",

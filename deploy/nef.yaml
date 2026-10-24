@@ -26,7 +26,7 @@ data:
       nrfCertPem: ./cert/ca.crt
       serviceList:
         # TOSSI Core's NRF validates service names against the 3GPP enum and rejects
-        # anything else with "<name> is not a valid ServiceName". free5GC's own
+        # anything else with "<name> is not a valid ServiceName". The NEF's own
         # nnef-oam and nnef-callback are NOT 3GPP names, so they must be omitted
         # here or registration fails with 400.
         #   - dropping nnef-oam only loses the (null) OAM index endpoint.

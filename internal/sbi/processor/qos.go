@@ -43,7 +43,7 @@ const (
 //
 // The PCF derives a PCC rule's packet filters from medComponents[].medSubComps[].fDescs.
 // Given an AppSessionContext with no media components it creates a PCC rule with
-// no flow information at all, which the SMF cannot install - free5GC's SMF
+// no flow information at all, which the SMF cannot install - the SMF
 // rejects it outright while parsing an empty flow description. So any NEF service
 // that wants flow-level treatment has to populate this, and both
 // AsSessionWithQoS and Traffic Influence do.

@@ -1,11 +1,12 @@
 # NEF
 
-A Network Exposure Function for Aether SD-Core, built on the free5GC NEF.
+The TOSSI Core Network Exposure Function.
 
-This fork adds four `Nnef_*` services, GPSI to SUPI identifier translation, and two fixes
-to defects that made the NEF undiscoverable and unable to reach SD-Core's network
-functions. It runs against a stock Aether SD-Core control plane and has been verified
-against a physical handset on an srsRAN O-CU/O-DU split with a USRP B210.
+It adds four `Nnef_*` services, GPSI to SUPI identifier translation, and two fixes
+to defects that made the NEF undiscoverable and unable to reach the core's network
+functions. It was first verified against a physical handset on an srsRAN O-CU/O-DU
+split with a USRP B210, and is tested on TOSSI Core with UERANSIM and the scripts in
+[`deploy/`](deploy).
 
 ## What a NEF is for
 
@@ -66,7 +67,7 @@ answered about an MSISDN.
 
 **Dropped SBI port.** `searchNFServiceUri` tests the FQDN branches before the branch that
 appends the port, so any network function registered with an FQDN resolved to the scheme
-default. The NEF dialled `https://amf` on port 443 and timed out. Most free5GC network
+default. The NEF dialled `https://amf` on port 443 and timed out. Most network
 functions register an `ipv4Address` and no `fqdn`, which is why this had not surfaced.
 
 **No NRF heartbeat.** The NEF registered once and then disappeared from the NRF after 243
@@ -105,21 +106,19 @@ maintained here.
 
 ```bash
 CGO_ENABLED=0 go build -o build/bin/nef ./cmd
-docker build -t <registry>/free5gc-nef:<tag> -f Dockerfile .
+docker build -t tossi/nef:<tag> .
 ```
 
-Needs Go 1.26 or newer. The NEF is not part of the sd-core Helm release, so its image is
-swapped directly with `kubectl set image` rather than through Helm.
+Needs Go 1.26 or newer. The Dockerfile builds from source.
 
-Deployment manifests, the certificate issuing step and the host side setup live in the
-companion repository, [sdcore-nef-dep](https://github.com/TOSSI-Foundation/sdcore-nef-dep),
-along with the UDR this NEF depends on,
-[sdcore-udr](https://github.com/TOSSI-Foundation/sdcore-udr).
+Deployment manifests, the certificate issuing step and the test scripts live in
+[`deploy/`](deploy). The NEF needs the TOSSI Core UDR, which wires the application-data
+and bdt-data routes the NEF writes to.
 
 ## Two things to know before deploying
 
-**The certificate must be reissued from the live SD-Core CA.** It is signed by the CA of
-one particular install, so a fresh SD-Core install means a fresh CA and a NEF that cannot
+**The certificate must be reissued from the live TOSSI Core CA.** It is signed by the CA of
+one particular install, so a fresh TOSSI Core install means a fresh CA and a NEF that cannot
 complete TLS.
 
 **All application state is held in memory.** Never run more than one replica and never
@@ -127,11 +126,11 @@ enable the shipped HPA. Subscription identifiers only resolve on the pod that mi
 
 ## What these services cannot do yet, and why
 
-None of the following is unfinished work in this NEF. Three are capabilities SD-Core has
+None of the following is unfinished work in this NEF. Three are capabilities TOSSI Core has
 never implemented and one is a property of a single UPF topology. All four were checked
 against the latest upstream.
 
-**ParameterProvision has no consumer.** `ExpectedUeBehaviour` appears nowhere in SD-Core's
+**ParameterProvision has no consumer.** `ExpectedUeBehaviour` appears nowhere in TOSSI Core's
 AMF. The data is written correctly to the UDR and the chain stops there. Closing it means
 implementing paging optimisation in the AMF.
 
@@ -141,7 +140,7 @@ application's own requested window back as the recommendation. Exactly one candi
 ever offered and it is always the one asked for. The negotiation is structurally real, with
 a real reference id and a persisted selection, but nothing is being shifted off peak.
 
-**MonitoringEvent is limited to the one shot mode.** SD-Core's AMF has no outbound
+**MonitoringEvent is limited to the one shot mode.** TOSSI Core's AMF has no outbound
 notification sender; it stores `eventNotifyUri` and never posts to it. One shot is itself a
 mode TS 29.122 defines, so the service is complete for it, and the relay handler for
 continuous notifications is implemented here and works against a compliant AMF.
@@ -155,7 +154,7 @@ because `PostPFDManagementTransactions` calls `GetAf()` and returns 404 instead 
 unreachable, and the current workaround is to issue a Traffic Influence POST first to
 bootstrap the AF.
 
-Separately, the QoS flow that reaches the UPF carries no bitrate, because SD-Core's PCF
+Separately, the QoS flow that reaches the UPF carries no bitrate, because TOSSI Core's PCF
 ignores `qosReference` entirely. Real metering rules are installed with no rate attached to
 them. Mapping `qosReference` onto `marBwUl` and `marBwDl` on the media components would
 close this, and the PCF does honour those fields.
@@ -168,5 +167,4 @@ close this, and the PCF does honour those fields.
 - 3GPP TS 29.554, background data transfer policy
 - 3GPP TS 29.503 and TS 29.504, UDM and UDR
 - 3GPP TS 29.518, AMF event exposure
-- Upstream NEF, https://github.com/free5gc/nef
-- Aether SD-Core, https://github.com/omec-project
+- Based on the free5GC NEF, https://github.com/free5gc/nef (Apache-2.0)

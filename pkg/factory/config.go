@@ -44,7 +44,7 @@ const (
 	NefMetricsDefaultEnabled     = false
 	NefMetricsDefaultPort        = 9091
 	NefMetricsDefaultScheme      = "https"
-	NefMetricsDefaultNamespace   = "free5gc"
+	NefMetricsDefaultNamespace   = "tossi"
 	NefDefaultNrfUri             = "https://127.0.0.10:8000"
 	TraffInfluResUriPrefix       = "/" + ServiceTraffInflu + "/v1"
 	AsSessWithQosResUriPrefix    = "/" + ServiceAsSessWithQos + "/v1"

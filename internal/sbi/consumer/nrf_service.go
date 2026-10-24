@@ -363,7 +363,7 @@ func searchNFServiceUri(nfProfile models.NrfNfDiscoveryNfProfile, serviceName mo
 			// every discovery of an FQDN-registered NF resolves to the scheme
 			// default, and an SBI on 29518 is dialled on 443.
 			//
-			// This is easy to miss because most free5GC NFs register an ipv4Address
+			// This is easy to miss because most NFs register an ipv4Address
 			// and no fqdn, so they take the ipEndPoints branch below - which does
 			// append the port - and appear to work. SD-Core's AMF registers
 			// "fqdn": "amf" with "ipEndPoints": [{"port": 29518}], and only then
