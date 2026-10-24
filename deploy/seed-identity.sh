@@ -3,7 +3,7 @@
 # external identifier.
 #
 #   deploy/seed-identity.sh <gpsi> <supi>
-#   deploy/seed-identity.sh msisdn-0900000000 imsi-208930100007500
+#   deploy/seed-identity.sh msisdn-0900000000 imsi-001010100007550
 #   deploy/seed-identity.sh --show
 #
 # WHY THIS EXISTS: an AF only ever knows a GPSI - an MSISDN or external id - and the
@@ -39,7 +39,7 @@ fi
 
 GPSI=${1:-}; SUPI=${2:-}
 if [ -z "$GPSI" ] || [ -z "$SUPI" ]; then
-  echo "usage: $0 <gpsi> <supi>        e.g. $0 msisdn-0900000000 imsi-208930100007500"
+  echo "usage: $0 <gpsi> <supi>        e.g. $0 msisdn-0900000000 imsi-001010100007550"
   echo "       $0 --show"
   exit 1
 fi
