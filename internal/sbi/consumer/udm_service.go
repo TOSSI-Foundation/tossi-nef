@@ -176,7 +176,7 @@ func (s *nudmService) patchPpData(
 	// Anything else is a refusal. Prefer the UDM's own ProblemDetails; fall back
 	// to the status line when the body is not one (some errors are bare text).
 	//
-	// The raw body is logged because SD-Core's UDM can return a ProblemDetails
+	// The raw body is logged because TOSSI Core's UDM can return a ProblemDetails
 	// whose detail is a Go formatting artefact ("403 Forbidden %!s(*string=...)"),
 	// which tells an operator nothing on its own.
 	logger.ConsumerLog.Warnf("UDM refused pp-data patch for gpsi[%s]: %d %s",
@@ -231,7 +231,7 @@ func (s *nudmService) ProvisionUeParameters(
 // ClearUeParameters withdraws the provisioned behaviour for one UE by emptying it.
 //
 // The obvious patch here is RFC 6902 "remove", and that is what a spec-compliant
-// UDR would take. It cannot be used against SD-Core: its UDR applies the patch in
+// UDR would take. It cannot be used against TOSSI Core: its UDR applies the patch in
 // memory and then writes the result with a Mongo UpdateOne($set: doc), and $set
 // can only add or overwrite fields - it never deletes one. A "remove" therefore
 // comes back 204 while the old values stay in the database, which is the worst
@@ -243,7 +243,7 @@ func (s *nudmService) ProvisionUeParameters(
 // and an empty ExpectedUeBehaviour says exactly what withdrawal means - nothing is
 // expected of this UE any more - rather than leaving stale hints in place.
 //
-// The proper fix belongs upstream in omec-project/util, whose
+// The proper fix belongs in the Tossi-libs util package, whose
 // mongoapi.RestfulAPIJSONPatch should write the patched document with ReplaceOne
 // rather than UpdateOne($set:). Every UDR JSON Patch route has this bug, not just
 // pp-data.

@@ -564,7 +564,7 @@ func (p *Processor) convertTrafficInfluSubToAppSessionContext(
 			// NOTE: MedComponents are deliberately NOT set here, even though doing so
 			// would give the PCC rule the packet filters it currently lacks.
 			//
-			// omec PCF's media-component branch is
+			// the TOSSI Core PCF's media-component branch is
 			//     if medComp.MedSubComps != nil { ... }
 			//     else if medComp.AfAppId != "" { routeReq = medComp.AfRoutReq }
 			// and only the second branch feeds provisioningOfTrafficRoutingInfo. So

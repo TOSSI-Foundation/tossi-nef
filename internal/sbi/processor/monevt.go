@@ -27,7 +27,7 @@ import (
 //
 // Path: AF -> NEF -> Namf_EventExposure POST /subscriptions -> AMF.
 //
-// Two things shape this implementation, both established by reading SD-Core's AMF
+// Two things shape this implementation, both established by reading TOSSI Core's AMF
 // rather than assumed:
 //
 //  1. The AMF returns reports for events flagged immediateFlag in the *subscribe
@@ -223,7 +223,7 @@ func isDeregistered(rmInfos []models.RmInfo) bool {
 
 // toLocationInfo maps the AMF's UserLocation onto TS 29.122's LocationInfo.
 //
-// Both the NR and the E-UTRA shapes are handled: SD-Core reports NR for a 5G UE,
+// Both the NR and the E-UTRA shapes are handled: TOSSI Core reports NR for a 5G UE,
 // but the same NEF must not silently return nothing if it is told about an LTE one.
 func toLocationInfo(loc *models.UserLocation) *LocationInfo {
 	if loc == nil {
@@ -271,7 +271,7 @@ func toLocationInfo(loc *models.UserLocation) *LocationInfo {
 // ageOfLocation passes an age through only when it could be one.
 //
 // TS 29.122's ageOfLocationInfo is elapsed minutes, so it is never negative.
-// SD-Core's AMF puts an absolute NGAP timestamp there instead of an elapsed time
+// TOSSI Core's AMF puts an absolute NGAP timestamp there instead of an elapsed time
 // (context/ran_ue.go: SetAgeOfLocationInformation(ngapConvert.TimeStampToInt32(...))),
 // and seconds-since-1900 overflows int32 in this decade, which is why a live UE
 // reports an age of -295741542 minutes. Emitting that as an age would be worse than
@@ -407,7 +407,7 @@ func (p *Processor) PostMonitoringEventSubscription(
 
 	// Say this once, clearly, per subscription: the resource exists and is correct,
 	// but on this core nothing will ever be posted to notificationDestination.
-	monSubCtx.Log.Warnf("Continuous %s subscription stored for gpsi[%s], but SD-Core's AMF "+
+	monSubCtx.Log.Warnf("Continuous %s subscription stored for gpsi[%s], but TOSSI Core's AMF "+
 		"has no event notification sender - no further report will reach [%s]. "+
 		"Use maximumNumberOfReports=1 for an answer now.",
 		monSub.MonitoringType, monSub.gpsi(), monSub.NotificationDestination)
@@ -460,7 +460,7 @@ func (p *Processor) GetIndividualMonitoringEventSubscription(c *gin.Context, scs
 
 // PutIndividualMonitoringEventSubscription replaces a subscription.
 //
-// The AMF has no update operation for an event subscription in SD-Core, so the old
+// The AMF has no update operation for an event subscription in TOSSI Core, so the old
 // southbound subscription is released and a new one created. Doing it in that order
 // would leave the UE unmonitored if the create then failed, so the new one is made
 // first and the old one released only once it succeeded.

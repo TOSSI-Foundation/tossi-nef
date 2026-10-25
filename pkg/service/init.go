@@ -238,7 +238,7 @@ func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
 			continue
 		}
 
-		// Honour the NRF's own interval when it states one; SD-Core's does not.
+		// Honour the NRF's own interval when it states one; TOSSI Core's does not.
 		if profile != nil && profile.HeartBeatTimer > 0 {
 			interval = time.Duration(profile.HeartBeatTimer) * time.Second
 		}

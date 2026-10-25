@@ -140,7 +140,7 @@ func TestToMonitoringEventReport(t *testing.T) {
 		require.False(t, ok)
 	})
 
-	// SD-Core's AMF fills ageOfLocationInformation from an absolute NGAP timestamp,
+	// TOSSI Core's AMF fills ageOfLocationInformation from an absolute NGAP timestamp,
 	// which overflows int32 and arrives negative. An age is elapsed minutes and
 	// cannot be negative, so it must not be passed through.
 	t.Run("a negative age is dropped, not reported", func(t *testing.T) {
@@ -200,7 +200,7 @@ func TestToMonitoringEventReport(t *testing.T) {
 }
 
 func TestToLocationInfoEutra(t *testing.T) {
-	// SD-Core reports NR, but the NEF must not silently return nothing if it is
+	// TOSSI Core reports NR, but the NEF must not silently return nothing if it is
 	// handed an LTE location.
 	got := toLocationInfo(&models.UserLocation{
 		EutraLocation: &models.EutraLocation{

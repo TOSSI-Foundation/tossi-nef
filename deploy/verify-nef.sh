@@ -116,7 +116,7 @@ if [ -z "${UEIP:-}" ]; then echo "  (no UE - run deploy/ran-start.sh first)"; el
 echo "  UE = $UEIP"
 incluster "
 N=https://nef:29505; h='-H Content-Type:application/json'
-# NOTE: no snssai on purpose - omec PCF compares S-NSSAI with reflect.DeepEqual,
+# NOTE: no snssai on purpose - the TOSSI Core PCF compares S-NSSAI with reflect.DeepEqual,
 # which never matches, and binding would fail with 500.
 cat > /tmp/t.json <<'EOF'
 {\"afServiceId\":\"verify\",\"afAppId\":\"verify-edge\",\"dnn\":\"internet\",

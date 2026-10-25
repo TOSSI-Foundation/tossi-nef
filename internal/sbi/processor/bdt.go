@@ -65,7 +65,7 @@ func validateBdt(bdt *Bdt) *models.ProblemDetails {
 	}
 
 	// warningNotification asks the PCF to tell the AF when a negotiated policy stops
-	// being valid. SD-Core's PCF never sends it: BdtNotification appears in its
+	// being valid. TOSSI Core's PCF never sends it: BdtNotification appears in its
 	// routers only as an inbound stub, and nothing in the repo builds or posts one.
 	// Accepting the flag would promise a warning that never arrives - and an AF that
 	// asked for one may well be relying on it - so it is refused explicitly.
@@ -344,7 +344,7 @@ func (p *Processor) PutIndividualBdtSubscription(
 // DeleteIndividualBdtSubscription removes the AF's subscription.
 //
 // The PCF's BDT resource cannot be withdrawn - TS 29.554 gives the Individual BDT
-// policy resource no DELETE, and SD-Core's PCF mounts only POST, GET and PATCH - so
+// policy resource no DELETE, and TOSSI Core's PCF mounts only POST, GET and PATCH - so
 // the negotiated policy and the UDR's bdtData outlive the AF's subscription. That is
 // logged rather than hidden. The NEF does not reach into the UDR to delete the data
 // itself: it is the PCF's, written by the PCF, and deleting it behind the PCF's back

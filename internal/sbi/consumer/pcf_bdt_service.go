@@ -25,7 +25,7 @@ import (
 // application would like it, it answers with candidate transfer policies (a time
 // window, a rating group and bit-rate caps). The AF then picks one.
 
-// bdtPolicyDataPatch is the flat TS 29.554 Update body SD-Core's PCF decodes.
+// bdtPolicyDataPatch is the flat TS 29.554 Update body TOSSI Core's PCF decodes.
 //
 // It is declared here because free5gc/openapi's models.BdtPolicyDataPatch is the
 // *UDR* shape - it carries bdtRefId and no selTransPolicyId - and the PCF-facing
@@ -235,7 +235,7 @@ func (s *npcfBdtService) GetBdtPolicy(bdtPolicyID string) (
 // The generated UpdateBDTPolicy client cannot be used. TS 29.554 has had two shapes
 // for this body: the flat BdtPolicyDataPatch, {"selTransPolicyId": N}, and the newer
 // PatchBdtPolicy wrapper, {"bdtPolData": {"selTransPolicyId": N}}. free5gc/openapi
-// v1.2.4 sends the wrapper; SD-Core's PCF decodes the flat form
+// v1.2.4 sends the wrapper; TOSSI Core's PCF decodes the flat form
 // (bdtpolicy/api_individual_bdt_policy_document_routers.go). The failure is silent
 // rather than loud: unmarshalling the wrapper into the flat struct succeeds and
 // leaves selTransPolicyId at 0, so the PCF looks for transfer policy 0, never finds

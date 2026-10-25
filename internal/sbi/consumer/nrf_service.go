@@ -167,14 +167,14 @@ func (s *nnrfService) RegisterNFInstance(ctx context.Context, nefCtx *nef_contex
 
 // DefaultNfHeartbeatInterval is how often the NEF renews its NF profile when the
 // NRF does not say. It is deliberately well under the shortest expiry observed in
-// the field: SD-Core's NRF prunes a non-heartbeating profile after about 240 s, so
+// the field: TOSSI Core's NRF prunes a non-heartbeating profile after about 240 s, so
 // 30 s leaves room for several retries before the profile is lost.
 const DefaultNfHeartbeatInterval = 30 * time.Second
 
 // UpdateNFInstance renews the NEF's NF profile in the NRF - an NF heartbeat.
 //
 // Without this the NEF registers once and then silently disappears: an NRF that
-// implements profile expiry (SD-Core sets nfProfileExpiryEnable) prunes any profile
+// implements profile expiry (TOSSI Core sets nfProfileExpiryEnable) prunes any profile
 // whose NF stops checking in. Nothing the NEF *initiates* breaks when that happens,
 // because it caches the URIs it discovered, which is exactly why the problem is easy
 // to miss - what breaks is every other NF's ability to discover the NEF. An SMF then
@@ -365,7 +365,7 @@ func searchNFServiceUri(nfProfile models.NrfNfDiscoveryNfProfile, serviceName mo
 			//
 			// This is easy to miss because most NFs register an ipv4Address
 			// and no fqdn, so they take the ipEndPoints branch below - which does
-			// append the port - and appear to work. SD-Core's AMF registers
+			// append the port - and appear to work. TOSSI Core's AMF registers
 			// "fqdn": "amf" with "ipEndPoints": [{"port": 29518}], and only then
 			// does the omission show.
 			port := serviceEndPointPort(service)

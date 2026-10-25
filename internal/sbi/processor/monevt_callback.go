@@ -20,12 +20,12 @@ const AmfEventNotifyPath = "/notification/amf-event"
 // AmfEventNotification relays an AMF event notification to the AF that asked for
 // it, translated into TS 29.122 form.
 //
-// Nothing reaches this handler on SD-Core: its AMF stores eventNotifyUri and never
+// Nothing reaches this handler on TOSSI Core: its AMF stores eventNotifyUri and never
 // posts to it (AmfEventNotification is not built anywhere in the repo and the
 // callback route is a stub). It is implemented anyway because the gap is the AMF's,
 // not the NEF's - against a compliant AMF, continuous monitoring works through this
 // path, and leaving it out would make the NEF the broken half of a pair. It is also
-// what an AMF-notifier contribution to SD-Core would need on the other side.
+// what an AMF notifier added to the TOSSI Core AMF would need on the other side.
 //
 // 3GPP TS 29.518 clause 5.3.2.4 (Namf_EventExposure Notify) inbound,
 // TS 29.122 clause 5.3.2 (MonitoringNotification) outbound.

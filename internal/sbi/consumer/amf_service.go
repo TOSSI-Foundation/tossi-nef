@@ -76,7 +76,7 @@ func (s *namfService) getAmfEvtsUri() (string, error) {
 //
 // Note on what "immediately" buys us: the AMF evaluates events flagged
 // ImmediateFlag at subscription time and returns those reports in the create
-// response. That is the path this NEF relies on, because SD-Core's AMF has no
+// response. That is the path this NEF relies on, because TOSSI Core's AMF has no
 // outbound notification sender - it stores eventNotifyUri but never posts to it -
 // so a subscription left open would never fire. The northbound MonitoringEvent
 // API is therefore scoped to one-shot queries; see processor/monitoring.go.
@@ -167,7 +167,7 @@ func (s *namfService) DeleteAmfEventSubscription(subscriptionID string) (*models
 			// TS 29.518 clause 5.3.2.3 answers Unsubscribe with 204, and the
 			// generated client accepts only that - every other status, 2xx
 			// included, falls through to an error with no model, which surfaces as
-			// a bare "openapi error". SD-Core's AMF answers 200: the subscription
+			// a bare "openapi error". TOSSI Core's AMF answers 200: the subscription
 			// really is deleted (its handler logs "Handle Delete AMF Event
 			// Subscription" and returns 200), so reporting a failure here would be
 			// wrong and would leave the caller believing it had leaked state.

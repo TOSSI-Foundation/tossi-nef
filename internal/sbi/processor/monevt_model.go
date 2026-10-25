@@ -55,7 +55,7 @@ const (
 // supportedMonitoringTypes maps each monitoring type this NEF can answer onto the
 // Namf_EventExposure event that actually carries the data, and records why.
 //
-// The set is deliberately small, and it is set by what SD-Core's AMF really
+// The set is deliberately small, and it is set by what TOSSI Core's AMF really
 // reports, not by what the AMF's event enum lists. NewAmfEventReport
 // (producer/event_exposure.go) has a populated case for LOCATION_REPORT,
 // TIMEZONE_REPORT, ACCESS_TYPE_REPORT, REGISTRATION_STATE_REPORT,
@@ -79,7 +79,7 @@ var supportedMonitoringTypes = map[MonitoringType]models.AmfEventType{
 	MonitoringTypeLocationReporting: models.AmfEventType_LOCATION_REPORT,
 
 	// LOSS_OF_CONNECTIVITY uses the registration state, not CONNECTIVITY_STATE_REPORT.
-	// There is an AmfEventType_LOSS_OF_CONNECTIVITY, but SD-Core's AMF has no case
+	// There is an AmfEventType_LOSS_OF_CONNECTIVITY, but TOSSI Core's AMF has no case
 	// for it and would return an empty report. Of the two states it does report,
 	// CmState is CONNECTED/IDLE - and idle is not loss of connectivity, it is a UE
 	// with nothing to say - while RmState DEREGISTERED maps exactly onto
@@ -180,7 +180,7 @@ func (m *MonitoringEventSubscription) gpsi() string {
 //
 // TS 29.122 defines maximumNumberOfReports == 1 as exactly that: the NEF answers
 // with the report inline rather than creating a subscription that will notify
-// later. It is the mode SD-Core can serve, because its AMF returns
+// later. It is the mode TOSSI Core can serve, because its AMF returns
 // immediate-flagged reports in the subscribe response and never notifies after.
 func (m *MonitoringEventSubscription) isOneTime() bool {
 	return m.MaximumNumberOfReports == 1
