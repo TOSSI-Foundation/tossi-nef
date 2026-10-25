@@ -16,7 +16,7 @@
 #
 # PREREQUISITE: a registered UE with an active PDU session (deploy/ran-start.sh).
 set -uo pipefail
-NS=${NS:-aether-5gc}
+NS=${NS:-tossi-core}
 AF=${AF:-qos-e2e}
 K="kubectl"
 ok(){ printf '  \033[1;32mPASS\033[0m  %s\n' "$1"; }

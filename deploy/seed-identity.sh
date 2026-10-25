@@ -24,7 +24,7 @@
 # RUN THIS WITH THE REAL SIM's VALUES after moving to real hardware - the IMSI will not
 # be the one the simulator used.
 set -uo pipefail
-NS=${NS:-aether-5gc}
+NS=${NS:-tossi-core}
 DB=${DB:-tossi}
 K="kubectl"
 ok(){ printf '  \033[1;32mPASS\033[0m  %s\n' "$1"; }

@@ -14,7 +14,7 @@
 #
 # No UE is needed: BDT is a negotiation about future traffic, not about a session.
 set -uo pipefail
-NS=${NS:-aether-5gc}
+NS=${NS:-tossi-core}
 AF=${AF:-bdt-test}
 ASP=${ASP:-asp-$RANDOM}
 K="kubectl"

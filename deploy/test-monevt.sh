@@ -17,7 +17,7 @@
 # what TOSSI Core's AMF really reports - see D-5 and D-11 in
 # ~/NEF-DEVELOPMENT-PROGRESS.md. UE_REACHABILITY is deliberately a 501.
 set -uo pipefail
-NS=${NS:-aether-5gc}
+NS=${NS:-tossi-core}
 GPSI=${1:-msisdn-0900000000}
 AF=${AF:-monevt-test}
 K="kubectl"

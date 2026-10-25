@@ -16,7 +16,7 @@
 # TS 29.503 clause 6.6.3.3 defines for creating one (defect D-8). Without it the
 # first POST returns the UDR's "403 Modify not allowed".
 set -uo pipefail
-NS=${NS:-aether-5gc}
+NS=${NS:-tossi-core}
 GPSI=${1:-msisdn-0900000000}
 AF=${AF:-cpprov-test}
 K="kubectl"

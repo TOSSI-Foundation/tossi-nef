@@ -16,7 +16,7 @@
 #   7. FUNCTIONAL: Traffic Influence for the live UE -> PCC rule created in the PCF
 #   8. User plane still passes traffic
 set -uo pipefail
-NS=aether-5gc
+NS=tossi-core
 K="kubectl"
 ok(){ printf '  \033[1;32mPASS\033[0m  %s\n' "$1"; }
 no(){ printf '  \033[1;31mFAIL\033[0m  %s\n' "$1"; }
