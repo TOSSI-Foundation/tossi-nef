@@ -24,6 +24,7 @@ const (
 	ServiceCpProvisioning  string = "3gpp-cp-parameter-provisioning"
 	ServiceMonitoringEvent string = "3gpp-monitoring-event"
 	ServiceBdt             string = "3gpp-bdt"
+	ServiceSensing         string = "3gpp-sensing"
 	ServicePfdMng          string = "3gpp-pfd-management"
 	ServiceNefPfd          string = string(models.ServiceName_NNEF_PFDMANAGEMENT)
 	ServiceNefOam          string = "nnef-oam"
@@ -50,6 +51,7 @@ const (
 	CpProvisioningResUriPrefix   = "/" + ServiceCpProvisioning + "/v1"
 	MonitoringEventResUriPrefix  = "/" + ServiceMonitoringEvent + "/v1"
 	BdtResUriPrefix              = "/" + ServiceBdt + "/v1"
+	SensingResUriPrefix          = "/" + ServiceSensing + "/v1"
 	PfdMngResUriPrefix           = "/" + ServicePfdMng + "/v1"
 	NefPfdMngResUriPrefix        = "/" + ServiceNefPfd + "/v1"
 	NefOamResUriPrefix           = "/" + ServiceNefOam + "/v1"
@@ -97,6 +99,9 @@ type Configuration struct {
 	NrfUri       string    `yaml:"nrfUri,omitempty" valid:"required"`
 	NrfCertPem   string    `yaml:"nrfCertPem,omitempty" valid:"optional"`
 	ServiceList  []Service `yaml:"serviceList,omitempty" valid:"required"`
+	// SenfUri is the {apiRoot} of the SenF used for 3gpp-sensing: the
+	// local configuration of TS 23.137 5.2.1.
+	SenfUri string `yaml:"senfUri,omitempty" valid:"optional"`
 }
 
 type Logger struct {
@@ -139,6 +144,7 @@ func (c *Configuration) validate() (bool, error) {
 		case ServiceCpProvisioning:
 		case ServiceMonitoringEvent:
 		case ServiceBdt:
+		case ServiceSensing:
 		case ServiceNefCallback:
 		default:
 			err := errors.New(
@@ -588,6 +594,16 @@ func (c *Config) NFServices() []models.NrfNfManagementNfService {
 	return nfServices
 }
 
+// SenfUri returns the configured SenF {apiRoot}, empty when none.
+func (c *Config) SenfUri() string {
+	c.RLock()
+	defer c.RUnlock()
+	if c.Configuration == nil {
+		return ""
+	}
+	return c.Configuration.SenfUri
+}
+
 func (c *Config) ServiceUri(name string) string {
 	switch name {
 	case ServiceTraffInflu:
@@ -600,6 +616,8 @@ func (c *Config) ServiceUri(name string) string {
 		return c.SbiUri() + MonitoringEventResUriPrefix
 	case ServiceBdt:
 		return c.SbiUri() + BdtResUriPrefix
+	case ServiceSensing:
+		return c.SbiUri() + SensingResUriPrefix
 	case ServicePfdMng:
 		return c.SbiUri() + PfdMngResUriPrefix
 	case ServiceNefPfd:

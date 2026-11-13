@@ -23,6 +23,11 @@ func (s *Server) getCallbackRoutes() []Route {
 			Pattern: processor.AmfEventNotifyPath,
 			APIFunc: s.apiPostAmfEventNotification,
 		},
+		{
+			Method:  http.MethodPost,
+			Pattern: processor.SensingNotifyPath + "/:nefSubID",
+			APIFunc: s.apiPostSensingNotification,
+		},
 	}
 }
 
