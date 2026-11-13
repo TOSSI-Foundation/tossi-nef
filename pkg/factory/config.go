@@ -568,6 +568,12 @@ func (c *Config) NFServices() []models.NrfNfManagementNfService {
 	majorVersionUri := "v" + versions[0]
 	var nfServices []models.NrfNfManagementNfService
 	for i, s := range c.ServiceList() {
+		// 3gpp-sensing is not a ServiceName of TS 29.510 V20.1.0 yet and the
+		// NRF refuses a profile with it; AFs reach it through CAPIF or
+		// configuration, not NRF discovery.
+		if s.ServiceName == ServiceSensing {
+			continue
+		}
 		nfService := models.NrfNfManagementNfService{
 			ServiceInstanceId: strconv.Itoa(i),
 			ServiceName:       models.ServiceName(s.ServiceName),
