@@ -24,9 +24,12 @@ import (
 // Sensing service - 3GPP TS 29.522 V20.1.0 clause 5.49 (northbound) relayed
 // to the SenF's Nsenf_SensingService (TS 29.545 V0.3.0), as TS 23.137
 // clause 6.2 describes: the NEF authorizes the AF (the OAuth middleware of
-// the route group), selects the SenF (local configuration, TS 23.137
-// 5.2.1), subscribes there on the AF's behalf with its own notification
-// URI, and relays the SenF's notifications to the AF.
+// the route group), selects the SenF (TS 23.137 5.2.1: by NRF discovery and
+// the SenF Service Area, or a configured senfUri; sensing_discovery.go),
+// subscribes there on the AF's behalf with its own notification URI, and
+// relays the SenF's notifications to the AF. The SBI is HTTP/2: over TLS
+// for https URIs (roots from the system or SSL_CERT_FILE), with prior
+// knowledge for http.
 //
 // Path: AF -> NEF {apiRoot}/3gpp-sensing/v1/{afId}/subscriptions -> SenF
 // {apiRoot}/nsenf-sensing/v1/subscriptions; SenF -> NEF
@@ -187,9 +190,10 @@ func (p *Processor) PostSensingSubscription(c *gin.Context, afID string, s *Sens
 		sensingProblem(c, pd)
 		return
 	}
-	senf := p.Config().SenfUri()
-	if senf == "" {
-		sensingProblem(c, openapi.ProblemDetailsSystemFailure("No SenF configured (senfUri)"))
+	senf, err := p.selectSenf(s.SensReq.ExtTargetArea)
+	if err != nil {
+		logger.CtxLog.Errorf("SenF selection: %v", err)
+		sensingProblem(c, openapi.ProblemDetailsSystemFailure("SenF selection: "+err.Error()))
 		return
 	}
 	st := p.sensing()
