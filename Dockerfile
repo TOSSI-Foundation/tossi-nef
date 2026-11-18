@@ -1,9 +1,9 @@
 FROM golang:1.27.2-bookworm AS builder
 
 WORKDIR /src
-# Tossi-libs (go.mod: replace => ../../Tossi-libs) is a second input of the build:
+# Tossi-libs (go.mod: replace => ../tossi-libs) is a second input of the build:
 #   docker build --build-context tossilibs=<path to Tossi-libs> ...
-COPY --from=tossilibs . /Tossi-libs
+COPY --from=tossilibs . /tossi-libs
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
