@@ -21,7 +21,7 @@ func (p *Processor) SmfNotification(
 	c *gin.Context,
 	eeNotif *models.NsmfEventExposureNotification,
 ) {
-	logger.TrafInfluLog.Infof("SmfNotification - NotifId[%s]", eeNotif.NotifId)
+	logger.TrafInfluLog.Infow("SMF event notification received", "notif_id", eeNotif.NotifId)
 
 	af, sub := p.Context().FindAfSub(eeNotif.NotifId)
 	if sub == nil {
@@ -48,7 +48,7 @@ func (p *Processor) SmfNotification(
 	afCallbackTokenCtx, pd, err := p.Context().GetTokenCtx(
 		models.ServiceName("nnef-callback"), models.NrfNfManagementNfType_AF)
 	if err != nil {
-		logger.TrafInfluLog.Errorf("Get token for AF callback failed: %+v", pd)
+		logger.TrafInfluLog.Errorw("No access token for the AF callback", "status", pd.Status, "detail", pd.Detail)
 		failure := openapi.ProblemDetailsSystemFailure("get token for AF callback failed")
 		if pd != nil && pd.Cause != "" {
 			c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -60,7 +60,7 @@ func (p *Processor) SmfNotification(
 	}
 
 	if err := postSmfEventExposureNotificationToAf(notifDestination, eeNotif, afCallbackTokenCtx); err != nil {
-		logger.TrafInfluLog.Errorf("Forward SMF notification to AF failed: %v", err)
+		logger.TrafInfluLog.Errorw("SMF notification not forwarded to the AF", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		c.JSON(http.StatusBadGateway, pd)
@@ -111,10 +111,10 @@ func postJSONToAf(
 	}
 	defer func() {
 		if _, copyErr := io.Copy(io.Discard, httpRsp.Body); copyErr != nil {
-			logger.TrafInfluLog.Warnf("drain AF callback response body failed: %v", copyErr)
+			logger.TrafInfluLog.Warnw("AF callback response body could not be drained", "error", copyErr)
 		}
 		if closeErr := httpRsp.Body.Close(); closeErr != nil {
-			logger.TrafInfluLog.Warnf("close AF callback response body failed: %v", closeErr)
+			logger.TrafInfluLog.Warnw("AF callback response body could not be closed", "error", closeErr)
 		}
 	}()
 

@@ -53,7 +53,7 @@ func decodeQosSub(gc *gin.Context) (*models.AsSessionWithQoSSubscription, bool) 
 
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -61,7 +61,7 @@ func decodeQosSub(gc *gin.Context) (*models.AsSessionWithQoSSubscription, bool) 
 	}
 
 	if err = openapi.Deserialize(&qosSub, reqBody, "application/json"); err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)

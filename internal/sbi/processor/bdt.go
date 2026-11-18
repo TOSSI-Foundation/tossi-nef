@@ -82,7 +82,7 @@ func validateBdt(bdt *Bdt) *models.ProblemDetails {
 // PostBdtSubscription negotiates a background transfer window with the PCF.
 // 3GPP TS 29.122 clause 5.9.2
 func (p *Processor) PostBdtSubscription(c *gin.Context, scsAsID string, bdt *Bdt) {
-	logger.BdtLog.Infof("PostBdtSubscription - scsAsID[%s], aspId[%s]", scsAsID, bdt.AspId)
+	logger.BdtLog.Infow("BDT subscription create request received", "scs_as_id", scsAsID, "asp_id", bdt.AspId)
 
 	if pd := validateBdt(bdt); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -107,7 +107,7 @@ func (p *Processor) PostBdtSubscription(c *gin.Context, scsAsID string, bdt *Bdt
 
 	policy, bdtPolicyID, pd, err := p.Consumer().CreateBdtPolicy(bdt.toBdtReqData())
 	if err != nil {
-		logger.BdtLog.Errorf("PCF BDT negotiation failed: %v", err)
+		logger.BdtLog.Errorw("BDT negotiation with the PCF failed", "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure("Query to PCF failed")
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(int(problemDetails.Status), problemDetails)
@@ -116,7 +116,7 @@ func (p *Processor) PostBdtSubscription(c *gin.Context, scsAsID string, bdt *Bdt
 	if pd != nil {
 		// 503 "UDR query failed" here means the UDR's /policy-data/bdt-data route is
 		// not answering - the PCF treats that as fatal. See D-13.
-		logger.BdtLog.Warnf("PCF refused the BDT request: %d %s", pd.Status, pd.Detail)
+		logger.BdtLog.Warnw("PCF refused the BDT request", "status", pd.Status, "detail", pd.Detail)
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		c.JSON(int(pd.Status), pd)
 		return
@@ -132,15 +132,14 @@ func (p *Processor) PostBdtSubscription(c *gin.Context, scsAsID string, bdt *Bdt
 	nefCtx.AddAf(af)
 
 	c.Header("Location", bdt.Self)
-	bdtSub.Log.Infof("BDT negotiated for aspId[%s]: %d candidate policy/policies, referenceId[%s]",
-		bdt.AspId, len(bdt.TransferPolicies), bdt.ReferenceId)
+	bdtSub.Log.Infow("BDT negotiated with the PCF", "asp_id", bdt.AspId, "candidate_policies", len(bdt.TransferPolicies), "reference_id", bdt.ReferenceId)
 	c.JSON(http.StatusCreated, bdt)
 }
 
 // GetBdtSubscriptions reads all of an AF's BDT subscriptions.
 // 3GPP TS 29.122 clause 5.9.2
 func (p *Processor) GetBdtSubscriptions(c *gin.Context, scsAsID string) {
-	logger.BdtLog.Infof("GetBdtSubscriptions - scsAsID[%s]", scsAsID)
+	logger.BdtLog.Infow("BDT subscriptions read request received", "scs_as_id", scsAsID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -168,7 +167,7 @@ func (p *Processor) GetBdtSubscriptions(c *gin.Context, scsAsID string) {
 // policy is the PCF's to change - it may have revised the candidates since.
 // 3GPP TS 29.122 clause 5.9.3
 func (p *Processor) GetIndividualBdtSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.BdtLog.Infof("GetIndividualBdtSubscription - scsAsID[%s], subID[%s]", scsAsID, subID)
+	logger.BdtLog.Infow("BDT subscription read request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findBdtSub(scsAsID, subID)
 	if pd != nil {
@@ -194,11 +193,9 @@ func (p *Processor) GetIndividualBdtSubscription(c *gin.Context, scsAsID, subID 
 		case err != nil:
 			// Answer from the stored copy rather than failing the read outright: the
 			// AF's resource does exist, and a stale policy is more useful than a 500.
-			sub.Log.Warnf("Could not refresh BDT policy [%s] from the PCF: %v",
-				sub.BdtPolicyID, err)
+			sub.Log.Warnw("BDT policy could not be refreshed from the PCF", "bdt_policy_id", sub.BdtPolicyID, "error", err)
 		case pdPcf != nil:
-			sub.Log.Warnf("PCF would not return BDT policy [%s]: %s",
-				sub.BdtPolicyID, pdPcf.Detail)
+			sub.Log.Warnw("PCF would not return the BDT policy", "bdt_policy_id", sub.BdtPolicyID, "detail", pdPcf.Detail)
 		default:
 			bdt.applyBdtPolicy(policy)
 		}
@@ -214,8 +211,7 @@ func (p *Processor) GetIndividualBdtSubscription(c *gin.Context, scsAsID, subID 
 func (p *Processor) PatchIndividualBdtSubscription(
 	c *gin.Context, scsAsID, subID string, patch *BdtPatch,
 ) {
-	logger.BdtLog.Infof("PatchIndividualBdtSubscription - scsAsID[%s], subID[%s], selectedPolicy[%d]",
-		scsAsID, subID, patch.SelectedPolicy)
+	logger.BdtLog.Infow("BDT subscription update request received", "scs_as_id", scsAsID, "sub_id", subID, "selected_policy", patch.SelectedPolicy)
 
 	if patch.WarningNotification {
 		pd := openapi.ProblemDetailsMalformedReqSyntax(
@@ -264,7 +260,7 @@ func (p *Processor) PatchIndividualBdtSubscription(
 
 	policy, pdPcf, err := p.Consumer().SelectTransferPolicy(sub.BdtPolicyID, patch.SelectedPolicy)
 	if err != nil {
-		sub.Log.Errorf("PCF transfer-policy selection failed: %v", err)
+		sub.Log.Errorw("Transfer policy selection at the PCF failed", "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure("Query to PCF failed")
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(int(problemDetails.Status), problemDetails)
@@ -283,8 +279,7 @@ func (p *Processor) PatchIndividualBdtSubscription(
 		bdt.SelectedPolicy = patch.SelectedPolicy
 	}
 
-	sub.Log.Infof("Transfer policy [%d] selected for aspId[%s], referenceId[%s]",
-		bdt.SelectedPolicy, bdt.AspId, bdt.ReferenceId)
+	sub.Log.Infow("Transfer policy selected", "selected_policy", bdt.SelectedPolicy, "asp_id", bdt.AspId, "reference_id", bdt.ReferenceId)
 	c.JSON(http.StatusOK, bdt)
 }
 
@@ -297,7 +292,7 @@ func (p *Processor) PatchIndividualBdtSubscription(
 func (p *Processor) PutIndividualBdtSubscription(
 	c *gin.Context, scsAsID, subID string, bdt *Bdt,
 ) {
-	logger.BdtLog.Infof("PutIndividualBdtSubscription - scsAsID[%s], subID[%s]", scsAsID, subID)
+	logger.BdtLog.Infow("BDT subscription replace request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	if pd := validateBdt(bdt); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -329,8 +324,8 @@ func (p *Processor) PutIndividualBdtSubscription(
 	}
 
 	if sub.BdtPolicyID != "" && sub.BdtPolicyID != bdtPolicyID {
-		sub.Log.Warnf("BDT policy [%s] is orphaned by this replacement: the PCF exposes "+
-			"no DELETE on /bdtpolicies, so it cannot be released (D-14)", sub.BdtPolicyID)
+		sub.Log.Warnw("BDT policy left behind by this replacement: the PCF has no DELETE on /bdtpolicies, so it "+
+			"cannot be released", "bdt_policy_id", sub.BdtPolicyID)
 	}
 
 	sub.BdtPolicyID = bdtPolicyID
@@ -351,7 +346,7 @@ func (p *Processor) PutIndividualBdtSubscription(
 // would leave the PCF's in-memory BdtPolicyPool disagreeing with the database.
 // 3GPP TS 29.122 clause 5.9.3
 func (p *Processor) DeleteIndividualBdtSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.BdtLog.Infof("DeleteIndividualBdtSubscription - scsAsID[%s], subID[%s]", scsAsID, subID)
+	logger.BdtLog.Infow("BDT subscription delete request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findBdtSub(scsAsID, subID)
 	if pd != nil {
@@ -364,12 +359,11 @@ func (p *Processor) DeleteIndividualBdtSubscription(c *gin.Context, scsAsID, sub
 	defer af.Mu.Unlock()
 
 	if sub.BdtPolicyID != "" {
-		sub.Log.Infof("BDT policy [%s] stays in the PCF: no DELETE exists for it (D-14)",
-			sub.BdtPolicyID)
+		sub.Log.Infow("BDT policy stays in the PCF: the PCF has no DELETE for it", "bdt_policy_id", sub.BdtPolicyID)
 	}
 
 	delete(af.BdtSubs, subID)
-	sub.Log.Infoln("BDT subscription deleted")
+	sub.Log.Infow("BDT subscription deleted")
 	c.Status(http.StatusNoContent)
 }
 

@@ -73,7 +73,7 @@ func (s *Server) apiPostPFDManagementTransactions(gc *gin.Context) {
 	var pfdMng models.PfdManagement
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -82,7 +82,7 @@ func (s *Server) apiPostPFDManagementTransactions(gc *gin.Context) {
 
 	err = openapi.Deserialize(&pfdMng, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)
@@ -105,7 +105,7 @@ func (s *Server) apiPutIndividualPFDManagementTransaction(gc *gin.Context) {
 	var pfdMng models.PfdManagement
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError,
@@ -115,7 +115,7 @@ func (s *Server) apiPutIndividualPFDManagementTransaction(gc *gin.Context) {
 
 	err = openapi.Deserialize(&pfdMng, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)
@@ -145,7 +145,7 @@ func (s *Server) apiPutIndividualApplicationPFDManagement(gc *gin.Context) {
 	var pfdData models.PfdData
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -154,7 +154,7 @@ func (s *Server) apiPutIndividualApplicationPFDManagement(gc *gin.Context) {
 
 	err = openapi.Deserialize(&pfdData, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)
@@ -169,7 +169,7 @@ func (s *Server) apiPatchIndividualApplicationPFDManagement(gc *gin.Context) {
 	var pfdData models.PfdData
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -178,7 +178,7 @@ func (s *Server) apiPatchIndividualApplicationPFDManagement(gc *gin.Context) {
 
 	err = openapi.Deserialize(&pfdData, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)

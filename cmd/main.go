@@ -6,15 +6,13 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"syscall"
 
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"github.com/free5gc/nef/internal/logger"
 	"github.com/free5gc/nef/pkg/factory"
 	nefapp "github.com/free5gc/nef/pkg/service"
-	logger_util "github.com/free5gc/util/logger"
-	"github.com/free5gc/util/version"
 	"github.com/urfave/cli/v2"
 )
 
@@ -22,7 +20,7 @@ func main() {
 	defer func() {
 		if p := recover(); p != nil {
 			// Print stack for panic to log. Fatalf() will let program exit.
-			logger.MainLog.Fatalf("panic: %v\n%s", p, string(debug.Stack()))
+			logger.MainLog.Fatalw("Panic", "p", tossilog.Text(p), "stack", string(debug.Stack()))
 		}
 	}()
 
@@ -44,7 +42,7 @@ func main() {
 	}
 
 	if err := app.Run(os.Args); err != nil {
-		logger.MainLog.Errorf("NEF Cli Run err: %v\n", err)
+		logger.MainLog.Errorw("NEF stopped with an error", "error", err)
 	}
 }
 
@@ -54,7 +52,7 @@ func action(cliCtx *cli.Context) error {
 		return err
 	}
 
-	logger.MainLog.Infof("TOSSI Core NEF version %s, %s", version.VERSION, runtime.Version())
+	tossilog.LogStart(logger.MainLog, "NEF")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	sigCh := make(chan os.Signal, 1)
@@ -86,7 +84,7 @@ func initLogFile(logNfPath []string) (string, error) {
 	logTlsKeyPath := ""
 
 	for _, path := range logNfPath {
-		if err := logger_util.LogFileHook(logger.Log, path); err != nil {
+		if err := logger.AddLogFile(path); err != nil {
 			return "", err
 		}
 
@@ -97,7 +95,7 @@ func initLogFile(logNfPath []string) (string, error) {
 		nfDir, _ := filepath.Split(path)
 		tmpDir := filepath.Join(nfDir, "key")
 		if err := os.MkdirAll(tmpDir, 0o775); err != nil {
-			logger.InitLog.Errorf("Make directory %s failed: %+v", tmpDir, err)
+			logger.InitLog.Errorw("Folder could not be created", "path", tmpDir, "error", err)
 			return "", err
 		}
 		_, name := filepath.Split(factory.NefDefaultTLSKeyLogPath)

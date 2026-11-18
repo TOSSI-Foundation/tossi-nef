@@ -56,7 +56,7 @@ func (s *Server) getBdtRoutes() []Route {
 func decodeBdtBody(gc *gin.Context, out any) bool {
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -64,7 +64,7 @@ func decodeBdtBody(gc *gin.Context, out any) bool {
 	}
 
 	if err = openapi.Deserialize(out, reqBody, "application/json"); err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)

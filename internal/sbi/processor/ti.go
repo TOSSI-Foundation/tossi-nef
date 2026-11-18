@@ -23,7 +23,7 @@ func (p *Processor) GetTrafficInfluenceSubscription(
 	c *gin.Context,
 	afID string,
 ) {
-	logger.TrafInfluLog.Infof("GetTrafficInfluenceSubscription - afID[%s]", afID)
+	logger.TrafInfluLog.Infow("Traffic influence subscriptions read request received", "af_id", afID)
 
 	af := p.Context().GetAf(afID)
 	if af == nil {
@@ -55,7 +55,7 @@ func (p *Processor) PostTrafficInfluenceSubscription(
 	afID string,
 	tiSub *models.NefTrafficInfluSub,
 ) {
-	logger.TrafInfluLog.Infof("PostTrafficInfluenceSubscription - afID[%s]", afID)
+	logger.TrafInfluLog.Infow("Traffic influence subscription create request received", "af_id", afID)
 
 	problemDetails := validateTrafficInfluenceData(tiSub)
 	if problemDetails != nil {
@@ -150,7 +150,7 @@ func (p *Processor) PostTrafficInfluenceSubscription(
 	}
 
 	af.Subs[afSub.SubID] = afSub
-	af.Log.Infoln("Subscription is added")
+	af.Log.Infow("Traffic influence subscription added")
 
 	nefCtx.AddAf(af)
 
@@ -165,7 +165,7 @@ func (p *Processor) PostTrafficInfluenceSubscription(
 			c.Header(hdrName, hdrValue)
 		}
 	}
-	af.Log.Infoln("Convert TI 3")
+	af.Log.Infow("Traffic influence subscription answered")
 	c.JSON(http.StatusCreated, tiSub)
 }
 
@@ -177,7 +177,7 @@ func (p *Processor) GetIndividualTrafficInfluenceSubscription(
 	c *gin.Context,
 	afID, subID string,
 ) {
-	logger.TrafInfluLog.Infof("GetIndividualTrafficInfluenceSubscription - afID[%s], subID[%s]", afID, subID)
+	logger.TrafInfluLog.Infow("Traffic influence subscription read request received", "af_id", afID, "sub_id", subID)
 
 	af := p.Context().GetAf(afID)
 	if af == nil {
@@ -210,7 +210,7 @@ func (p *Processor) PutIndividualTrafficInfluenceSubscription(
 	afID, subID string,
 	tiSub *models.NefTrafficInfluSub,
 ) {
-	logger.TrafInfluLog.Infof("PutIndividualTrafficInfluenceSubscription - afID[%s], subID[%s]", afID, subID)
+	logger.TrafInfluLog.Infow("Traffic influence subscription replace request received", "af_id", afID, "sub_id", subID)
 
 	problemDetails := validateTrafficInfluenceData(tiSub)
 	if problemDetails != nil {
@@ -302,7 +302,7 @@ func (p *Processor) PatchIndividualTrafficInfluenceSubscription(
 	afID, subID string,
 	tiSubPatch *models.NefTrafficInfluSubPatch,
 ) {
-	logger.TrafInfluLog.Infof("PatchIndividualTrafficInfluenceSubscription - afID[%s], subID[%s]", afID, subID)
+	logger.TrafInfluLog.Infow("Traffic influence subscription update request received", "af_id", afID, "sub_id", subID)
 
 	af := p.Context().GetAf(afID)
 	if af == nil {
@@ -377,7 +377,7 @@ func (p *Processor) DeleteIndividualTrafficInfluenceSubscription(
 	c *gin.Context,
 	afID, subID string,
 ) {
-	logger.TrafInfluLog.Infof("DeleteIndividualTrafficInfluenceSubscription - afID[%s], subID[%s]", afID, subID)
+	logger.TrafInfluLog.Infow("Traffic influence subscription delete request received", "af_id", afID, "sub_id", subID)
 
 	af := p.Context().GetAf(afID)
 	if af == nil {
@@ -528,19 +528,19 @@ func (p *Processor) resolveSupiForPcf(
 	supi, pd, err := p.Consumer().GpsiToSupi(tiSub.Gpsi)
 	switch {
 	case pd != nil:
-		af.Log.Warnf("GPSI[%s] could not be translated: %s", tiSub.Gpsi, pd.Detail)
+		af.Log.Warnw("GPSI could not be translated to a SUPI", "gpsi", tiSub.Gpsi, "detail", pd.Detail)
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		c.JSON(int(pd.Status), pd)
 		return "", false
 	case err != nil:
-		af.Log.Errorf("GPSI[%s] translation failed: %v", tiSub.Gpsi, err)
+		af.Log.Errorw("GPSI to SUPI translation failed", "gpsi", tiSub.Gpsi, "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure("Query to UDM failed")
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(int(problemDetails.Status), problemDetails)
 		return "", false
 	}
 
-	af.Log.Infof("GPSI[%s] -> SUPI[%s]", tiSub.Gpsi, supi)
+	af.Log.Infow("GPSI translated to a SUPI", "gpsi", tiSub.Gpsi, "supi", supi)
 	return supi, true
 }
 

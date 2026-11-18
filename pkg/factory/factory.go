@@ -23,7 +23,7 @@ func InitConfigFactory(f string, cfg *Config) error {
 	if content, err := os.ReadFile(f); err != nil {
 		return fmt.Errorf("[Factory] %+v", err)
 	} else {
-		logger.CfgLog.Infof("Read config from [%s]", f)
+		logger.CfgLog.Infow("Reading the configuration", "file", f)
 		if yamlErr := yaml.Unmarshal(content, cfg); yamlErr != nil {
 			return fmt.Errorf("[Factory] %+v", yamlErr)
 		}
@@ -40,9 +40,9 @@ func ReadConfig(cfgPath string) (*Config, error) {
 	if _, err := cfg.Validate(); err != nil {
 		validErrs := err.(govalidator.Errors).Errors()
 		for _, validErr := range validErrs {
-			logger.CfgLog.Errorf("%+v", validErr)
+			logger.CfgLog.Errorw("Configuration not valid", "error", validErr)
 		}
-		logger.CfgLog.Errorf("[-- PLEASE REFER TO SAMPLE CONFIG FILE COMMENTS --]")
+		logger.CfgLog.Errorw("See the comments in the sample configuration file")
 		return nil, fmt.Errorf("Config validate Error")
 	}
 

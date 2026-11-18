@@ -32,8 +32,7 @@ const AmfEventNotifyPath = "/notification/amf-event"
 func (p *Processor) AmfEventNotification(
 	c *gin.Context, notif *models.AmfEventNotification,
 ) {
-	logger.MonEvtLog.Infof("AmfEventNotification - correlationId[%s], %d report(s)",
-		notif.NotifyCorrelationId, len(notif.ReportList))
+	logger.MonEvtLog.Infow("AMF event notification received", "correlation_id", notif.NotifyCorrelationId, "reports", len(notif.ReportList))
 
 	af, sub := p.Context().FindAfMonSub(notif.NotifyCorrelationId)
 	if sub == nil {
@@ -70,7 +69,7 @@ func (p *Processor) AmfEventNotification(
 		// The AMF reported something this monitoring type cannot express - for
 		// LOSS_OF_CONNECTIVITY, a UE that came back. Nothing to tell the AF, and
 		// the AMF still needs its 204.
-		sub.Log.Infof("AMF notification carried nothing reportable for %s", monSub.MonitoringType)
+		sub.Log.Infow("AMF notification has nothing to report", "type", monSub.MonitoringType)
 		c.Status(http.StatusNoContent)
 		return
 	}
@@ -78,7 +77,7 @@ func (p *Processor) AmfEventNotification(
 	afCallbackTokenCtx, pd, err := p.Context().GetTokenCtx(
 		models.ServiceName("nnef-callback"), models.NrfNfManagementNfType_AF)
 	if err != nil {
-		logger.MonEvtLog.Errorf("Get token for AF callback failed: %+v", pd)
+		logger.MonEvtLog.Errorw("No access token for the AF callback", "status", pd.Status, "detail", pd.Detail)
 		failure := openapi.ProblemDetailsSystemFailure("get token for AF callback failed")
 		if pd != nil && pd.Cause != "" {
 			c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -94,13 +93,13 @@ func (p *Processor) AmfEventNotification(
 		MonitoringEventReports: reports,
 	}
 	if err := postJSONToAf(monSub.NotificationDestination, notification, afCallbackTokenCtx); err != nil {
-		logger.MonEvtLog.Errorf("Forward AMF notification to AF failed: %v", err)
+		logger.MonEvtLog.Errorw("AMF notification not forwarded to the AF", "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure(err.Error())
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(http.StatusBadGateway, problemDetails)
 		return
 	}
 
-	sub.Log.Infof("Relayed %d %s report(s) to the AF", len(reports), monSub.MonitoringType)
+	sub.Log.Infow("Reports relayed to the AF", "reports", len(reports), "type", monSub.MonitoringType)
 	c.Status(http.StatusNoContent)
 }

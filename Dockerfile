@@ -1,12 +1,16 @@
 FROM golang:1.27.2-bookworm AS builder
 
 WORKDIR /src
+# Tossi-libs (go.mod: replace => ../../Tossi-libs) is a second input of the build:
+#   docker build --build-context tossilibs=<path to Tossi-libs> ...
+COPY --from=tossilibs . /Tossi-libs
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev
+ARG TOSSI_LDFLAGS
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/free5gc/util/version.VERSION=${VERSION}" \
+    -ldflags "-s -w -X github.com/free5gc/util/version.VERSION=${VERSION} ${TOSSI_LDFLAGS}" \
     -o /out/nef ./cmd
 
 FROM alpine:3.24 AS nef

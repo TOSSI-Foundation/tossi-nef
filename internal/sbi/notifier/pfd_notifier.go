@@ -3,6 +3,7 @@ package notifier
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"runtime/debug"
 	"strconv"
@@ -140,13 +141,13 @@ func (n *PfdChangeNotifier) sendPFDChangeNotification(
 	defer func() {
 		if p := recover(); p != nil {
 			// Async callback failures must stay local and must not terminate NEF.
-			logger.PFDManageLog.Errorf("panic while sending PFD notification: %v\n%s", p, string(debug.Stack()))
+			logger.PFDManageLog.Errorw("Panic while sending a PFD notification", "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
 		}
 	}()
 
 	uri := n.getSubURI(subID)
 	_, err := n.clientPfdManagement.PFDSubscriptionsApi.NnefPFDmanagementNotify(context.TODO(), uri, notifyReq)
 	if err != nil {
-		logger.PFDManageLog.Errorf("PFD notification delivery failed, subID[%s] notifyUri[%s], err[%+v]", subID, uri, err)
+		logger.PFDManageLog.Errorw("PFD notification not delivered", "sub_id", subID, "notify_uri", uri, "error", err)
 	}
 }

@@ -86,7 +86,7 @@ func (p *Processor) PostCpProvisioningSubscription(
 	scsAsID string,
 	cpInfo *CpInfo,
 ) {
-	logger.CpProvLog.Infof("PostCpProvisioningSubscription - scsAsID[%s]", scsAsID)
+	logger.CpProvLog.Infow("CP provisioning subscription create request received", "scs_as_id", scsAsID)
 
 	if pd := validateCpInfo(cpInfo); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -133,8 +133,7 @@ func (p *Processor) PostCpProvisioningSubscription(
 	nefCtx.AddAf(af)
 
 	c.Header("Location", cpInfo.Self)
-	cpSub.Log.Infof("CP provisioning subscription created for gpsi[%s], %d set(s)",
-		cpInfo.gpsi(), len(cpInfo.CpParameterSets))
+	cpSub.Log.Infow("CP provisioning subscription created", "gpsi", cpInfo.gpsi(), "sets", len(cpInfo.CpParameterSets))
 	c.JSON(http.StatusCreated, cpInfo)
 }
 
@@ -148,14 +147,14 @@ func (p *Processor) provisionSets(afID string, cpInfo *CpInfo) (*models.ProblemD
 		}
 		pd, err := p.Consumer().ProvisionUeParameters(cpInfo.gpsi(), ppData)
 		if err != nil {
-			logger.CpProvLog.Errorf("UDM provisioning failed for set[%s]: %v", set.SetId, err)
+			logger.CpProvLog.Errorw("UDM provisioning of a parameter set failed", "set_id", set.SetId, "error", err)
 			return nil, err
 		}
 		if pd != nil {
-			logger.CpProvLog.Warnf("UDM rejected set[%s]: %s", set.SetId, pd.Detail)
+			logger.CpProvLog.Warnw("UDM rejected a parameter set", "set_id", set.SetId, "detail", pd.Detail)
 			return pd, nil
 		}
-		logger.CpProvLog.Infof("Provisioned set[%s] for gpsi[%s]", set.SetId, cpInfo.gpsi())
+		logger.CpProvLog.Infow("Parameter set provisioned", "set_id", set.SetId, "gpsi", cpInfo.gpsi())
 	}
 	return nil, nil
 }
@@ -163,7 +162,7 @@ func (p *Processor) provisionSets(afID string, cpInfo *CpInfo) (*models.ProblemD
 // GetCpProvisioningSubscriptions reads all of an AF's subscriptions.
 // 3GPP TS 29.122 clause 5.10.2
 func (p *Processor) GetCpProvisioningSubscriptions(c *gin.Context, scsAsID string) {
-	logger.CpProvLog.Infof("GetCpProvisioningSubscriptions - scsAsID[%s]", scsAsID)
+	logger.CpProvLog.Infow("CP provisioning subscriptions read request received", "scs_as_id", scsAsID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -188,8 +187,7 @@ func (p *Processor) GetCpProvisioningSubscriptions(c *gin.Context, scsAsID strin
 // GetIndividualCpProvisioningSubscription reads one subscription.
 // 3GPP TS 29.122 clause 5.10.3
 func (p *Processor) GetIndividualCpProvisioningSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.CpProvLog.Infof("GetIndividualCpProvisioningSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.CpProvLog.Infow("CP provisioning subscription read request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findCpSub(scsAsID, subID)
 	if pd != nil {
@@ -207,8 +205,7 @@ func (p *Processor) GetIndividualCpProvisioningSubscription(c *gin.Context, scsA
 func (p *Processor) PutIndividualCpProvisioningSubscription(
 	c *gin.Context, scsAsID, subID string, cpInfo *CpInfo,
 ) {
-	logger.CpProvLog.Infof("PutIndividualCpProvisioningSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.CpProvLog.Infow("CP provisioning subscription replace request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	if pd := validateCpInfo(cpInfo); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -250,8 +247,7 @@ func (p *Processor) PutIndividualCpProvisioningSubscription(
 // network keep optimising for a pattern nobody claims any more.
 // 3GPP TS 29.122 clause 5.10.3
 func (p *Processor) DeleteIndividualCpProvisioningSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.CpProvLog.Infof("DeleteIndividualCpProvisioningSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.CpProvLog.Infow("CP provisioning subscription delete request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findCpSub(scsAsID, subID)
 	if pd != nil {
@@ -271,15 +267,14 @@ func (p *Processor) DeleteIndividualCpProvisioningSubscription(c *gin.Context, s
 	// result.
 	if info, ok := sub.CpInfo.(*CpInfo); ok && info.gpsi() != "" {
 		if pdUdm, err := p.Consumer().ClearUeParameters(info.gpsi()); err != nil {
-			sub.Log.Warnf("Could not clear provisioned parameters for gpsi[%s]: %v",
-				info.gpsi(), err)
+			sub.Log.Warnw("Provisioned parameters could not be cleared", "gpsi", info.gpsi(), "error", err)
 		} else if pdUdm != nil {
-			sub.Log.Warnf("UDM rejected clearing gpsi[%s]: %s", info.gpsi(), pdUdm.Detail)
+			sub.Log.Warnw("UDM refused to clear the provisioned parameters", "gpsi", info.gpsi(), "detail", pdUdm.Detail)
 		}
 	}
 
 	delete(af.CpSubs, subID)
-	sub.Log.Infoln("CP provisioning subscription deleted")
+	sub.Log.Infow("CP provisioning subscription deleted")
 	c.Status(http.StatusNoContent)
 }
 

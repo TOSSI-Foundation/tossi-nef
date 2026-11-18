@@ -44,7 +44,7 @@ func NewContext(nef nef) (*NefContext, error) {
 		nfInstID: nef.Config().GetNfInstanceId(),
 	}
 	c.afs = make(map[string]*AfData)
-	logger.CtxLog.Infof("New nfInstID: [%s]", c.nfInstID)
+	logger.CtxLog.Infow("NF instance ID generated", "nf_instance", c.nfInstID)
 	return c, nil
 }
 
@@ -58,7 +58,7 @@ func (c *NefContext) SetNfInstID(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.nfInstID = id
-	logger.CtxLog.Infof("Set nfInstID: [%s]", c.nfInstID)
+	logger.CtxLog.Infow("NF instance ID set", "nf_instance", c.nfInstID)
 }
 
 func (c *NefContext) PcfPaUri() string {
@@ -71,7 +71,7 @@ func (c *NefContext) SetPcfPaUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.pcfPaUri = uri
-	logger.CtxLog.Infof("Set pcfPaUri: [%s]", c.pcfPaUri)
+	logger.CtxLog.Infow("PCF policy authorization address set", "uri", c.pcfPaUri)
 }
 
 func (c *NefContext) PcfBdtUri() string {
@@ -84,7 +84,7 @@ func (c *NefContext) SetPcfBdtUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.pcfBdtUri = uri
-	logger.CtxLog.Infof("Set pcfBdtUri: [%s]", c.pcfBdtUri)
+	logger.CtxLog.Infow("PCF BDT policy address set", "uri", c.pcfBdtUri)
 }
 
 func (c *NefContext) UdmPpUri() string {
@@ -97,7 +97,7 @@ func (c *NefContext) SetUdmPpUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.udmPpUri = uri
-	logger.CtxLog.Infof("Set udmPpUri: [%s]", c.udmPpUri)
+	logger.CtxLog.Infow("UDM parameter provisioning address set", "uri", c.udmPpUri)
 }
 
 func (c *NefContext) AmfEvtsUri() string {
@@ -110,7 +110,7 @@ func (c *NefContext) SetAmfEvtsUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.amfEvtsUri = uri
-	logger.CtxLog.Infof("Set amfEvtsUri: [%s]", c.amfEvtsUri)
+	logger.CtxLog.Infow("AMF event exposure address set", "uri", c.amfEvtsUri)
 }
 
 func (c *NefContext) UdmSdmUri() string {
@@ -123,7 +123,7 @@ func (c *NefContext) SetUdmSdmUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.udmSdmUri = uri
-	logger.CtxLog.Infof("Set udmSdmUri: [%s]", c.udmSdmUri)
+	logger.CtxLog.Infow("UDM subscriber data address set", "uri", c.udmSdmUri)
 }
 
 func (c *NefContext) UdrDrUri() string {
@@ -136,7 +136,7 @@ func (c *NefContext) SetUdrDrUri(uri string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.udrDrUri = uri
-	logger.CtxLog.Infof("Set udrDrUri: [%s]", c.udrDrUri)
+	logger.CtxLog.Infow("UDR data repository address set", "uri", c.udrDrUri)
 }
 
 func (c *NefContext) NewAf(afID string) *AfData {
@@ -148,16 +148,23 @@ func (c *NefContext) NewAf(afID string) *AfData {
 		MonSubs:  make(map[string]*AfMonSubscription),
 		BdtSubs:  make(map[string]*AfBdtSubscription),
 		PfdTrans: make(map[string]*AfPfdTransaction),
-		Log:      logger.CtxLog.WithField(logger.FieldAFID, fmt.Sprintf("AF:%s", afID)),
+		Log:      logger.CtxLog.With(logger.FieldAFID, fmt.Sprintf("AF:%s", afID)),
 	}
 	return af
+}
+
+// StatusNumbers gives the NEF's numbers for its status line: the AFs it serves.
+func (c *NefContext) StatusNumbers() []any {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return []any{"afs", len(c.afs)}
 }
 
 func (c *NefContext) AddAf(af *AfData) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.afs[af.AfID] = af
-	af.Log.Infoln("AF is added")
+	af.Log.Infow("AF added")
 }
 
 func (c *NefContext) GetAf(afID string) *AfData {
@@ -170,7 +177,7 @@ func (c *NefContext) DeleteAf(afID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.afs, afID)
-	logger.CtxLog.Infof("AF[%s] is deleted", afID)
+	logger.CtxLog.Infow("AF deleted", "af_id", afID)
 }
 
 func (c *NefContext) NewCorreID() uint64 {
@@ -249,12 +256,9 @@ func (c *NefContext) GetTokenCtx(serviceName models.ServiceName, targetNF models
 // When OAuth2 is disabled it returns nil immediately (pass-through for dev/test).
 func (c *NefContext) AuthorizationCheck(token string, serviceName models.ServiceName) error {
 	if !c.OAuth2Required {
-		logger.CtxLog.Debugf("NefContext::AuthorizationCheck: OAuth2 not required")
+		logger.CtxLog.Debugw("NefContext::AuthorizationCheck: OAuth2 not required")
 		return nil
 	}
-	logger.CtxLog.Debugf(
-		"NefContext::AuthorizationCheck: tokenPresent[%t] tokenLen[%d] serviceName[%s]",
-		token != "", len(token), serviceName,
-	)
+	logger.CtxLog.Debugw("NefContext::AuthorizationCheck: tokenPresent tokenLen serviceName", "token_len", len(token), "service_name", serviceName)
 	return oauth.VerifyOAuth(token, string(serviceName), c.Config().NrfCertPem())
 }

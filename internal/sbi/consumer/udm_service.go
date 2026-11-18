@@ -160,7 +160,7 @@ func (s *nudmService) patchPpData(
 	}
 	defer func() {
 		if closeErr := rsp.Body.Close(); closeErr != nil {
-			logger.ConsumerLog.Warnf("closing UDM pp-data response body: %v", closeErr)
+			logger.ConsumerLog.Warnw("UDM parameter provisioning response body could not be closed", "error", closeErr)
 		}
 	}()
 
@@ -179,8 +179,7 @@ func (s *nudmService) patchPpData(
 	// The raw body is logged because TOSSI Core's UDM can return a ProblemDetails
 	// whose detail is a Go formatting artefact ("403 Forbidden %!s(*string=...)"),
 	// which tells an operator nothing on its own.
-	logger.ConsumerLog.Warnf("UDM refused pp-data patch for gpsi[%s]: %d %s",
-		gpsi, rsp.StatusCode, string(body))
+	logger.ConsumerLog.Warnw("UDM refused the parameter provisioning update", "gpsi", gpsi, "status", rsp.StatusCode, "body", string(body))
 
 	pd := &models.ProblemDetails{}
 	if len(body) > 0 && openapi.Deserialize(pd, body, "application/json") == nil && pd.Status != 0 {
@@ -265,8 +264,7 @@ func (s *nudmService) ClearUeParameters(gpsi string) (*models.ProblemDetails, er
 	// - no pp-data document for this UE at all - is the state a second DELETE
 	// finds, so it is reported as done rather than as a failure.
 	if pd != nil && ppDataAlreadyAbsent(pd.Status) {
-		logger.ConsumerLog.Infof("UDM reports no provisioned data to clear for gpsi[%s] (status %d)",
-			gpsi, pd.Status)
+		logger.ConsumerLog.Infow("UDM has no provisioned data to clear", "gpsi", gpsi, "status", pd.Status)
 		return nil, nil
 	}
 	return pd, nil

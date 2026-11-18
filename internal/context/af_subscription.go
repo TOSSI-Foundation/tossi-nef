@@ -2,7 +2,7 @@ package context
 
 import (
 	"github.com/free5gc/openapi/models"
-	"github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 type AfSubscription struct {
@@ -11,7 +11,7 @@ type AfSubscription struct {
 	AppSessID    string // use in single UE case
 	InfluID      string // use in multiple UE case
 	NotifCorreID string
-	Log          *logrus.Entry
+	Log          *zap.SugaredLogger
 }
 
 func (s *AfSubscription) PatchTiSubData(tiSubPatch *models.NefTrafficInfluSubPatch) {

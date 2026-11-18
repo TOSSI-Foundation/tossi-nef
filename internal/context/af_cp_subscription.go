@@ -3,7 +3,7 @@
 
 package context
 
-import "github.com/sirupsen/logrus"
+import "go.uber.org/zap"
 
 // AfCpSubscription is one CP-parameter-provisioning subscription of an AF
 // (3GPP TS 29.122 clause 5.10).
@@ -15,5 +15,5 @@ import "github.com/sirupsen/logrus"
 type AfCpSubscription struct {
 	SubID  string
 	CpInfo any
-	Log    *logrus.Entry
+	Log    *zap.SugaredLogger
 }

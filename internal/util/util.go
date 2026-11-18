@@ -27,10 +27,10 @@ func NewRouterAuthorizationCheck(serviceName models.ServiceName) *RouterAuthoriz
 func (rac *RouterAuthorizationCheck) Check(c *gin.Context, nefCtx nef_context.NFContext) {
 	token := c.Request.Header.Get("Authorization")
 	if err := nefCtx.AuthorizationCheck(token, rac.serviceName); err != nil {
-		logger.UtilLog.Debugf("RouterAuthorizationCheck::Check Unauthorized: %s", err.Error())
+		logger.UtilLog.Debugw("RouterAuthorizationCheck::Check Unauthorized", "error", err)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		c.Abort()
 		return
 	}
-	logger.UtilLog.Debugf("RouterAuthorizationCheck::Check Authorized")
+	logger.UtilLog.Debugw("RouterAuthorizationCheck::Check Authorized")
 }

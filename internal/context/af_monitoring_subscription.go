@@ -3,7 +3,7 @@
 
 package context
 
-import "github.com/sirupsen/logrus"
+import "go.uber.org/zap"
 
 // AfMonSubscription is one monitoring-event subscription of an AF
 // (3GPP TS 29.122 clause 5.3).
@@ -26,5 +26,5 @@ type AfMonSubscription struct {
 	NotifCorreID string
 	MonSub       any
 	AmfSubID     string
-	Log          *logrus.Entry
+	Log          *zap.SugaredLogger
 }

@@ -30,7 +30,7 @@ func (s *Server) apiPostSmfNotification(gc *gin.Context) {
 	var eeNotif models.NsmfEventExposureNotification
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -39,7 +39,7 @@ func (s *Server) apiPostSmfNotification(gc *gin.Context) {
 
 	err = openapi.Deserialize(&eeNotif, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)
@@ -53,7 +53,7 @@ func (s *Server) apiPostAmfEventNotification(gc *gin.Context) {
 	var notif models.AmfEventNotification
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -61,7 +61,7 @@ func (s *Server) apiPostAmfEventNotification(gc *gin.Context) {
 	}
 
 	if err = openapi.Deserialize(&notif, reqBody, "application/json"); err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)

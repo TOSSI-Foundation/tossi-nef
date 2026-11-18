@@ -1,13 +1,13 @@
 package context
 
 import (
-	"github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 type AfPfdTransaction struct {
 	TransID   string
 	ExtAppIDs map[string]struct{}
-	Log       *logrus.Entry
+	Log       *zap.SugaredLogger
 }
 
 func (a *AfPfdTransaction) GetExtAppIDs() []string {
@@ -20,12 +20,12 @@ func (a *AfPfdTransaction) GetExtAppIDs() []string {
 
 func (a *AfPfdTransaction) AddExtAppID(appID string) {
 	a.ExtAppIDs[appID] = struct{}{}
-	a.Log.Infof("appID[%s] is added", appID)
+	a.Log.Infow("PFD application added", "app_id", appID)
 }
 
 func (a *AfPfdTransaction) DeleteExtAppID(appID string) {
 	delete(a.ExtAppIDs, appID)
-	a.Log.Infof("appID[%s] is deleted", appID)
+	a.Log.Infow("PFD application deleted", "app_id", appID)
 }
 
 func (a *AfPfdTransaction) DeleteAllExtAppIDs() {

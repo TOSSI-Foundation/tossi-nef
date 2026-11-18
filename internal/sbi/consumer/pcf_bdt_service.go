@@ -290,7 +290,7 @@ func (s *npcfBdtService) SelectTransferPolicy(
 	}
 	defer func() {
 		if closeErr := rsp.Body.Close(); closeErr != nil {
-			logger.ConsumerLog.Warnf("closing PCF bdtpolicy response body: %v", closeErr)
+			logger.ConsumerLog.Warnw("PCF BDT policy response body could not be closed", "error", closeErr)
 		}
 	}()
 
@@ -309,8 +309,7 @@ func (s *npcfBdtService) SelectTransferPolicy(
 		return policy, nil, nil
 	}
 
-	logger.ConsumerLog.Warnf("PCF refused the transfer-policy selection for bdtPolicyId[%s]: %d %s",
-		bdtPolicyID, rsp.StatusCode, string(respBody))
+	logger.ConsumerLog.Warnw("PCF refused the transfer policy selection", "bdt_policy_id", bdtPolicyID, "status", rsp.StatusCode, "body", string(respBody))
 
 	pd := &models.ProblemDetails{}
 	if len(respBody) > 0 && openapi.Deserialize(pd, respBody, "application/json") == nil && pd.Status != 0 {

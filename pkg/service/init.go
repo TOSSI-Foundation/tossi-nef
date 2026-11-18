@@ -3,9 +3,9 @@ package app
 import (
 	"context"
 	"fmt"
-	"io"
-	"os"
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,7 +20,7 @@ import (
 	"github.com/free5gc/util/metrics"
 	"github.com/free5gc/util/metrics/utils"
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/sirupsen/logrus"
+	"go.uber.org/zap/zapcore"
 )
 
 var NEF *NefApp
@@ -79,7 +79,7 @@ func NewApp(
 	customMetrics := make(map[utils.MetricTypeEnabled][]prometheus.Collector)
 	if cfg.AreMetricsEnabled() {
 		if nef.metricsServer, err = metrics.NewServer(
-			getInitMetrics(cfg, features, customMetrics), tlsKeyLogPath, logger.InitLog); err != nil {
+			getInitMetrics(cfg, features, customMetrics), tlsKeyLogPath, logger.Logrus(logger.InitLog)); err != nil {
 			return nil, err
 		}
 	}
@@ -139,45 +139,46 @@ func (a *NefApp) SbiServer() *sbi.Server {
 }
 
 func (a *NefApp) SetLogEnable(enable bool) {
-	logger.MainLog.Infof("Log enable is set to [%v]", enable)
-	if enable && logger.Log.Out == os.Stderr {
-		return
-	} else if !enable && logger.Log.Out == io.Discard {
+	logger.MainLog.Infow("Log output set", "enabled", enable)
+	if enable == logger.Enabled() {
 		return
 	}
 
 	a.cfg.SetLogEnable(enable)
-	if enable {
-		logger.Log.SetOutput(os.Stderr)
-	} else {
-		logger.Log.SetOutput(io.Discard)
-	}
+	logger.SetEnabled(enable)
 }
 
 func (a *NefApp) SetLogLevel(level string) {
-	lvl, err := logrus.ParseLevel(level)
+	lvl, err := parseLevel(level)
 	if err != nil {
-		logger.MainLog.Warnf("Log level [%s] is invalid", level)
+		logger.MainLog.Warnw("Log level not understood", "level", level)
 		return
 	}
 
-	logger.MainLog.Infof("Log level is set to [%s]", level)
-	if lvl == logger.Log.GetLevel() {
+	logger.MainLog.Infow("Log level set", "level", level)
+	if lvl == logger.Level() {
 		return
 	}
 
 	a.cfg.SetLogLevel(level)
-	logger.Log.SetLevel(lvl)
+	logger.SetLevel(lvl)
 }
 
+// SetReportCaller keeps the config's choice; TossiCore lines name the code location on every WARN and above anyway.
 func (a *NefApp) SetReportCaller(reportCaller bool) {
-	logger.MainLog.Infof("Report Caller is set to [%v]", reportCaller)
-	if reportCaller == logger.Log.ReportCaller {
-		return
-	}
-
+	logger.MainLog.Infow("Code location reporting set", "report_caller", reportCaller)
 	a.cfg.SetLogReportCaller(reportCaller)
-	logger.Log.SetReportCaller(reportCaller)
+}
+
+// parseLevel reads a log level as NEF configs write it, including the old names trace (= debug) and warning.
+func parseLevel(level string) (zapcore.Level, error) {
+	switch strings.ToLower(level) {
+	case "trace":
+		return zapcore.DebugLevel, nil
+	case "warning":
+		return zapcore.WarnLevel, nil
+	}
+	return zapcore.ParseLevel(level)
 }
 
 func (a *NefApp) registerToNrf(ctx context.Context) error {
@@ -208,7 +209,7 @@ func (a *NefApp) registerToNrf(ctx context.Context) error {
 func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
 	defer func() {
 		if p := recover(); p != nil {
-			logger.MainLog.Errorf("panic in the NRF keep-alive loop: %v\n%s", p, string(debug.Stack()))
+			logger.MainLog.Errorw("Panic in the NRF heartbeat loop", "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
 		}
 		a.wg.Done()
 	}()
@@ -217,7 +218,7 @@ func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			logger.MainLog.Infoln("stopping the NRF keep-alive loop")
+			logger.MainLog.Infow("NRF heartbeat loop stopped")
 			return
 		case <-time.After(interval):
 		}
@@ -225,15 +226,14 @@ func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
 		profile, pd, err := a.consumer.UpdateNFInstance()
 		if err != nil || pd != nil {
 			if pd != nil {
-				logger.MainLog.Warnf("NRF refused the heartbeat (%d %s); registering again",
-					pd.Status, pd.Detail)
+				logger.MainLog.Warnw("NRF refused the heartbeat: registering again", "status", pd.Status, "detail", pd.Detail)
 			} else {
-				logger.MainLog.Warnf("NRF heartbeat failed (%v); registering again", err)
+				logger.MainLog.Warnw("NRF heartbeat failed: registering again", "error", err)
 			}
 			if regErr := a.registerToNrf(ctx); regErr != nil {
-				logger.MainLog.Errorf("re-register to NRF failed: %+v", regErr)
+				logger.MainLog.Errorw("Registering with the NRF again failed", "error", regErr)
 			} else {
-				logger.MainLog.Infoln("re-registered to NRF after a failed heartbeat")
+				logger.MainLog.Infow("Registered with the NRF again after a failed heartbeat")
 			}
 			continue
 		}
@@ -242,11 +242,12 @@ func (a *NefApp) keepAliveWithNrf(ctx context.Context) {
 		if profile != nil && profile.HeartBeatTimer > 0 {
 			interval = time.Duration(profile.HeartBeatTimer) * time.Second
 		}
-		logger.MainLog.Debugf("NRF heartbeat ok, next in %s", interval)
+		logger.MainLog.Debugw("NRF heartbeat ok, next", "interval", interval)
 	}
 }
 
 func (a *NefApp) Start() error {
+	tossilog.StartStatus(logger.MainLog, "NEF", a.nefCtx.StatusNumbers)
 	a.wg.Add(1)
 	/* Go Routine is spawned here for listening for cancellation event on
 	 * context */
@@ -264,9 +265,10 @@ func (a *NefApp) Start() error {
 
 	err := a.registerToNrf(a.ctx)
 	if err != nil {
-		logger.MainLog.Errorf("register to NRF failed: %+v", err)
+		logger.MainLog.Errorw("NRF registration failed", "error", err)
 	} else {
-		logger.MainLog.Infoln("register to NRF successfully")
+		logger.MainLog.Infow("Registered with the NRF")
+		tossilog.LogReady(logger.MainLog, "NEF", "nf_instance", a.nefCtx.NfInstID())
 		// Registering is not enough on its own - see keepAliveWithNrf.
 		a.wg.Add(1)
 		go a.keepAliveWithNrf(a.ctx)
@@ -280,7 +282,7 @@ func (a *NefApp) listenShutdownEvent() {
 	defer func() {
 		if p := recover(); p != nil {
 			// Print stack for panic to log. Fatalf() will let program exit.
-			logger.InitLog.Fatalf("panic: %v\n%s", p, string(debug.Stack()))
+			logger.InitLog.Fatalw("Panic", "p", tossilog.Text(p), "stack", string(debug.Stack()))
 		}
 
 		a.wg.Done()
@@ -301,19 +303,19 @@ func (a *NefApp) CallServersStop() {
 }
 
 func (a *NefApp) terminateProcedure() {
-	logger.MainLog.Infof("Terminating NEF...")
+	logger.MainLog.Infow("TossiCore NEF stopping")
 
 	a.CallServersStop()
 
 	// deregister with NRF
 	if _, err := a.consumer.DeregisterNFInstance(); err != nil {
-		logger.MainLog.Error(err)
+		logger.MainLog.Errorw("Terminate procedure failed", "error", err)
 	} else {
-		logger.MainLog.Infof("Deregister from NRF successfully")
+		logger.MainLog.Infow("Deregistered from the NRF")
 	}
 }
 
 func (a *NefApp) WaitRoutineStopped() {
 	a.wg.Wait()
-	logger.MainLog.Infof("NEF App is terminated")
+	logger.MainLog.Infow("TossiCore NEF stopped")
 }

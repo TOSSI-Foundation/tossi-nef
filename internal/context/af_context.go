@@ -7,7 +7,7 @@ import (
 
 	"github.com/free5gc/nef/internal/logger"
 	"github.com/free5gc/openapi/models"
-	"github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 type AfData struct {
@@ -25,7 +25,7 @@ type AfData struct {
 	BdtSubs       map[string]*AfBdtSubscription
 	PfdTrans      map[string]*AfPfdTransaction
 	Mu            sync.RWMutex
-	Log           *logrus.Entry
+	Log           *zap.SugaredLogger
 }
 
 func (a *AfData) NewSub(numCorreID uint64, tiSub *models.NefTrafficInfluSub) *AfSubscription {
@@ -34,9 +34,9 @@ func (a *AfData) NewSub(numCorreID uint64, tiSub *models.NefTrafficInfluSub) *Af
 		NotifCorreID: strconv.FormatUint(numCorreID, 10),
 		SubID:        strconv.FormatUint(a.NumSubscID, 10),
 		TiSub:        tiSub,
-		Log:          a.Log.WithField(logger.FieldSubID, fmt.Sprintf("SUB:%d", a.NumSubscID)),
+		Log:          a.Log.With(logger.FieldSubID, fmt.Sprintf("SUB:%d", a.NumSubscID)),
 	}
-	sub.Log.Infoln("New subscription")
+	sub.Log.Infow("Traffic influence subscription context created")
 	return &sub
 }
 
@@ -47,9 +47,9 @@ func (a *AfData) NewQosSub(qosSub *models.AsSessionWithQoSSubscription) *AfQosSu
 	sub := AfQosSubscription{
 		SubID:  strconv.FormatUint(a.NumQosSubscID, 10),
 		QosSub: qosSub,
-		Log:    a.Log.WithField(logger.FieldSubID, fmt.Sprintf("QOS:%d", a.NumQosSubscID)),
+		Log:    a.Log.With(logger.FieldSubID, fmt.Sprintf("QOS:%d", a.NumQosSubscID)),
 	}
-	sub.Log.Infoln("New AsSessionWithQoS subscription")
+	sub.Log.Infow("QoS session subscription context created")
 	return &sub
 }
 
@@ -61,9 +61,9 @@ func (a *AfData) NewCpSub(cpInfo any) *AfCpSubscription {
 	sub := AfCpSubscription{
 		SubID:  strconv.FormatUint(a.NumCpSubscID, 10),
 		CpInfo: cpInfo,
-		Log:    a.Log.WithField(logger.FieldSubID, fmt.Sprintf("CPPROV:%d", a.NumCpSubscID)),
+		Log:    a.Log.With(logger.FieldSubID, fmt.Sprintf("CPPROV:%d", a.NumCpSubscID)),
 	}
-	sub.Log.Infoln("New CP provisioning subscription")
+	sub.Log.Infow("CP provisioning subscription context created")
 	return &sub
 }
 
@@ -72,9 +72,9 @@ func (a *AfData) NewPfdTrans() *AfPfdTransaction {
 	pfdTr := AfPfdTransaction{
 		TransID:   strconv.FormatUint(a.NumTransID, 10),
 		ExtAppIDs: make(map[string]struct{}),
-		Log:       a.Log.WithField(logger.FieldPfdTransID, fmt.Sprintf("PFDT:%d", a.NumTransID)),
+		Log:       a.Log.With(logger.FieldPfdTransID, fmt.Sprintf("PFDT:%d", a.NumTransID)),
 	}
-	pfdTr.Log.Infoln("New pfd transcation")
+	pfdTr.Log.Infow("PFD transaction context created")
 	return &pfdTr
 }
 
@@ -96,9 +96,9 @@ func (a *AfData) NewMonSub(numCorreID uint64, monSub any) *AfMonSubscription {
 		SubID:        strconv.FormatUint(a.NumMonSubscID, 10),
 		NotifCorreID: strconv.FormatUint(numCorreID, 10),
 		MonSub:       monSub,
-		Log:          a.Log.WithField(logger.FieldSubID, fmt.Sprintf("MONEVT:%d", a.NumMonSubscID)),
+		Log:          a.Log.With(logger.FieldSubID, fmt.Sprintf("MONEVT:%d", a.NumMonSubscID)),
 	}
-	sub.Log.Infoln("New monitoring event subscription")
+	sub.Log.Infow("Monitoring event subscription context created")
 	return &sub
 }
 
@@ -110,8 +110,8 @@ func (a *AfData) NewBdtSub(bdt any) *AfBdtSubscription {
 	sub := AfBdtSubscription{
 		SubID: strconv.FormatUint(a.NumBdtSubscID, 10),
 		Bdt:   bdt,
-		Log:   a.Log.WithField(logger.FieldSubID, fmt.Sprintf("BDT:%d", a.NumBdtSubscID)),
+		Log:   a.Log.With(logger.FieldSubID, fmt.Sprintf("BDT:%d", a.NumBdtSubscID)),
 	}
-	sub.Log.Infoln("New BDT subscription")
+	sub.Log.Infow("BDT subscription context created")
 	return &sub
 }

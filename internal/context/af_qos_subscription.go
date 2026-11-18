@@ -5,7 +5,7 @@ package context
 
 import (
 	"github.com/free5gc/openapi/models"
-	"github.com/sirupsen/logrus"
+	"go.uber.org/zap"
 )
 
 // AfQosSubscription is one AsSessionWithQoS subscription belonging to an AF.
@@ -23,5 +23,5 @@ type AfQosSubscription struct {
 	SubID     string
 	QosSub    *models.AsSessionWithQoSSubscription
 	AppSessID string
-	Log       *logrus.Entry
+	Log       *zap.SugaredLogger
 }

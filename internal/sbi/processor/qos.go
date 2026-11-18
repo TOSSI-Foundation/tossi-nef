@@ -169,7 +169,7 @@ func (p *Processor) PostAsSessionWithQoSSubscription(
 	scsAsID string,
 	qosSub *models.AsSessionWithQoSSubscription,
 ) {
-	logger.QosLog.Infof("PostAsSessionWithQoSSubscription - scsAsID[%s]", scsAsID)
+	logger.QosLog.Infow("QoS session subscription create request received", "scs_as_id", scsAsID)
 
 	if pd := validateQosSub(qosSub); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -217,14 +217,14 @@ func (p *Processor) PostAsSessionWithQoSSubscription(
 
 	qosSub.Self = p.genQosSubURI(scsAsID, qosAfSub.SubID)
 	c.Header("Location", qosSub.Self)
-	qosAfSub.Log.Infof("AsSessionWithQoS subscription created, appSessId[%s]", appSessID)
+	qosAfSub.Log.Infow("QoS session subscription created", "app_sess_id", appSessID)
 	c.JSON(http.StatusCreated, qosSub)
 }
 
 // GetAsSessionWithQoSSubscriptions reads all of an AF's subscriptions.
 // 3GPP TS 29.122 clause 4.4.2
 func (p *Processor) GetAsSessionWithQoSSubscriptions(c *gin.Context, scsAsID string) {
-	logger.QosLog.Infof("GetAsSessionWithQoSSubscriptions - scsAsID[%s]", scsAsID)
+	logger.QosLog.Infow("QoS session subscriptions read request received", "scs_as_id", scsAsID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -249,8 +249,7 @@ func (p *Processor) GetAsSessionWithQoSSubscriptions(c *gin.Context, scsAsID str
 func (p *Processor) GetIndividualAsSessionWithQoSSubscription(
 	c *gin.Context, scsAsID, subID string,
 ) {
-	logger.QosLog.Infof("GetIndividualAsSessionWithQoSSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.QosLog.Infow("QoS session subscription read request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findQosSub(scsAsID, subID)
 	if pd != nil {
@@ -269,8 +268,7 @@ func (p *Processor) PutIndividualAsSessionWithQoSSubscription(
 	c *gin.Context, scsAsID, subID string,
 	qosSub *models.AsSessionWithQoSSubscription,
 ) {
-	logger.QosLog.Infof("PutIndividualAsSessionWithQoSSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.QosLog.Infow("QoS session subscription replace request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	if pd := validateQosSub(qosSub); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -314,8 +312,7 @@ func (p *Processor) PutIndividualAsSessionWithQoSSubscription(
 func (p *Processor) DeleteIndividualAsSessionWithQoSSubscription(
 	c *gin.Context, scsAsID, subID string,
 ) {
-	logger.QosLog.Infof("DeleteIndividualAsSessionWithQoSSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.QosLog.Infow("QoS session subscription delete request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findQosSub(scsAsID, subID)
 	if pd != nil {
@@ -332,15 +329,14 @@ func (p *Processor) DeleteIndividualAsSessionWithQoSSubscription(
 			// The subscription is going away regardless: leaving it in place
 			// because the PCF is unreachable would strand the AF with a resource
 			// it cannot remove. Log loudly instead.
-			sub.Log.Warnf("Could not delete PCF app session[%s]: %v", sub.AppSessID, err)
+			sub.Log.Warnw("PCF application session could not be deleted", "app_sess_id", sub.AppSessID, "error", err)
 		} else if pdPcf != nil {
-			sub.Log.Warnf("PCF rejected app session[%s] deletion: %s",
-				sub.AppSessID, pdPcf.Detail)
+			sub.Log.Warnw("PCF refused to delete the application session", "app_sess_id", sub.AppSessID, "detail", pdPcf.Detail)
 		}
 	}
 
 	delete(af.QosSubs, subID)
-	sub.Log.Infoln("AsSessionWithQoS subscription deleted")
+	sub.Log.Infow("QoS session subscription deleted")
 	c.Status(http.StatusNoContent)
 }
 

@@ -176,9 +176,7 @@ func (s *namfService) DeleteAmfEventSubscription(subscriptionID string) (*models
 			// acted on rather than the one status code the generator allowed.
 			if apiErr.ErrorStatus >= http.StatusOK &&
 				apiErr.ErrorStatus < http.StatusMultipleChoices {
-				logger.ConsumerLog.Debugf(
-					"AMF answered DELETE subscription[%s] with %d, not the 204 TS 29.518 specifies; "+
-						"treating it as deleted", subscriptionID, apiErr.ErrorStatus)
+				logger.ConsumerLog.Debugw("AMF answered DELETE subscription with, not the 204 TS 29.518 specifies; treating it as deleted", "subscription", subscriptionID, "error_status", apiErr.ErrorStatus)
 				return nil, nil
 			}
 			switch errorModel := apiErr.Model().(type) {

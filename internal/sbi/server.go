@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"github.com/free5gc/nef/internal/logger"
 	"github.com/free5gc/nef/internal/sbi/processor"
 	nef_util "github.com/free5gc/nef/internal/util"
@@ -16,7 +17,6 @@ import (
 	"github.com/free5gc/nef/pkg/factory"
 	"github.com/free5gc/openapi/models"
 	"github.com/free5gc/util/httpwrapper"
-	logger_util "github.com/free5gc/util/logger"
 	"github.com/free5gc/util/metrics"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -43,7 +43,7 @@ func NewServer(nef nef, tlsKeyLogPath string) (*Server, error) {
 		nef: nef,
 	}
 
-	s.router = logger_util.NewGinWithLogrus(logger.GinLog)
+	s.router = tossilog.NewGinWithZap(logger.GinLog)
 
 	s.router.Use(metrics.InboundMetrics())
 
@@ -150,10 +150,10 @@ func NewServer(nef nef, tlsKeyLogPath string) (*Server, error) {
 	}))
 
 	bindAddr := s.Config().SbiBindingAddr()
-	logger.SBILog.Infof("Binding addr: [%s]", bindAddr)
+	logger.SBILog.Infow("SBI server address", "addr", bindAddr)
 	var err error
 	if s.httpServer, err = httpwrapper.NewHttp2Server(bindAddr, tlsKeyLogPath, s.router); err != nil {
-		logger.InitLog.Errorf("Initialize HTTP server failed: %+v", err)
+		logger.InitLog.Errorw("SBI server could not be set up", "error", err)
 		return nil, err
 	}
 
@@ -170,11 +170,11 @@ func (s *Server) Terminate() {
 	const defaultShutdownTimeout time.Duration = 2 * time.Second
 
 	if s.httpServer != nil {
-		logger.SBILog.Infof("Stop SBI server (listen on %s)", s.httpServer.Addr)
+		logger.SBILog.Infow("Stopping the SBI server", "addr", s.httpServer.Addr)
 		toCtx, cancel := context.WithTimeout(context.Background(), defaultShutdownTimeout)
 		defer cancel()
 		if err := s.httpServer.Shutdown(toCtx); err != nil {
-			logger.SBILog.Errorf("Could not close SBI server: %#v", err)
+			logger.SBILog.Errorw("SBI server could not be closed", "error", err)
 		}
 	}
 }
@@ -183,14 +183,14 @@ func (s *Server) startServer(wg *sync.WaitGroup) {
 	defer func() {
 		if p := recover(); p != nil {
 			// Print stack for panic to log. Fatalf() will let program exit.
-			logger.SBILog.Fatalf("panic: %v\n%s", p, string(debug.Stack()))
+			logger.SBILog.Fatalw("Panic", "p", tossilog.Text(p), "stack", string(debug.Stack()))
 			s.Terminate()
 		}
 
 		wg.Done()
 	}()
 
-	logger.SBILog.Infof("Start SBI server (listen on %s)", s.httpServer.Addr)
+	logger.SBILog.Infow("Starting the SBI server", "addr", s.httpServer.Addr)
 
 	var err error
 
@@ -206,7 +206,7 @@ func (s *Server) startServer(wg *sync.WaitGroup) {
 	}
 
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		logger.SBILog.Errorf("SBI server error: %+v", err)
+		logger.SBILog.Errorw("SBI server stopped with an error", "error", err)
 	}
-	logger.SBILog.Warnf("SBI server (listen on %s) stopped", s.httpServer.Addr)
+	logger.SBILog.Warnw("SBI server stopped", "addr", s.httpServer.Addr)
 }

@@ -75,7 +75,7 @@ func handleAPIServiceNoResponse(err error) (int, interface{}) {
 	if err != nil {
 		detail = err.Error()
 	}
-	logger.ConsumerLog.Errorf("APIService error: %s", detail)
+	logger.ConsumerLog.Errorw("API service error", "detail", detail)
 	pd := openapi.ProblemDetailsSystemFailure(detail)
 	return int(pd.Status), pd
 }

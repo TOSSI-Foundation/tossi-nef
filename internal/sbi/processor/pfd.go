@@ -28,7 +28,7 @@ const (
 // Resource structure: 5.11.3
 // Request/Response  :5.11.3.1-1
 func (p *Processor) GetPFDManagementTransactions(c *gin.Context, scsAsID string) {
-	logger.PFDManageLog.Infof("GetPFDManagementTransactions - scsAsID[%s]", scsAsID)
+	logger.PFDManageLog.Infow("PFD transactions read request received", "scs_as_id", scsAsID)
 
 	nefCtx := p.Context()
 	af := nefCtx.GetAf(scsAsID)
@@ -65,7 +65,7 @@ func (p *Processor) PostPFDManagementTransactions(
 	scsAsID string,
 	pfdMng *models.PfdManagement,
 ) {
-	logger.PFDManageLog.Infof("PostPFDManagementTransactions - scsAsID[%s]", scsAsID)
+	logger.PFDManageLog.Infow("PFD transaction create request received", "scs_as_id", scsAsID)
 
 	nefCtx := p.Context()
 	if pd := validatePfdManagement(scsAsID, "-1", pfdMng, nefCtx); pd != nil {
@@ -126,7 +126,7 @@ func (p *Processor) PostPFDManagementTransactions(
 	}
 
 	af.PfdTrans[afPfdTr.TransID] = afPfdTr
-	afPfdTr.Log.Infoln("PFD Management Transaction is added")
+	afPfdTr.Log.Infow("PFD transaction added")
 
 	nefCtx.AddAf(af)
 
@@ -140,7 +140,7 @@ func (p *Processor) PostPFDManagementTransactions(
 // Resource Structure: Missing from 5.11.3
 // Request/Response  : 5.11.3.2.3.5
 func (p *Processor) DeletePFDManagementTransactions(c *gin.Context, scsAsID string) {
-	logger.PFDManageLog.Infof("DeletePFDManagementTransactions - scsAsID[%s]", scsAsID)
+	logger.PFDManageLog.Infow("PFD transactions delete request received", "scs_as_id", scsAsID)
 
 	nefCtx := p.Context()
 	af := nefCtx.GetAf(scsAsID)
@@ -171,7 +171,7 @@ func (p *Processor) DeletePFDManagementTransactions(c *gin.Context, scsAsID stri
 			})
 		}
 		delete(af.PfdTrans, afPfdTr.TransID)
-		afPfdTr.Log.Infoln("PFD Management Transaction is deleted")
+		afPfdTr.Log.Infow("PFD transaction deleted")
 	}
 
 	// TODO: Remove AfCtx if its subscriptions and transactions are both empty
@@ -187,8 +187,7 @@ func (p *Processor) DeletePFDManagementTransactions(c *gin.Context, scsAsID stri
 func (p *Processor) GetIndividualPFDManagementTransaction(
 	c *gin.Context, scsAsID, transID string,
 ) {
-	logger.PFDManageLog.Infof("GetIndividualPFDManagementTransaction - scsAsID[%s], transID[%s]",
-		scsAsID, transID)
+	logger.PFDManageLog.Infow("PFD transaction read request received", "scs_as_id", scsAsID, "trans_id", transID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -229,8 +228,7 @@ func (p *Processor) PutIndividualPFDManagementTransaction(
 	scsAsID, transID string,
 	pfdMng *models.PfdManagement,
 ) {
-	logger.PFDManageLog.Infof("PutIndividualPFDManagementTransaction - scsAsID[%s], transID[%s]",
-		scsAsID, transID)
+	logger.PFDManageLog.Infow("PFD transaction replace request received", "scs_as_id", scsAsID, "trans_id", transID)
 
 	nefCtx := p.Context()
 	if pd := validatePfdManagement(scsAsID, transID, pfdMng, nefCtx); pd != nil {
@@ -324,7 +322,7 @@ func (p *Processor) PutIndividualPFDManagementTransaction(
 func (p *Processor) DeleteIndividualPFDManagementTransaction(
 	c *gin.Context, scsAsID, transID string,
 ) {
-	logger.PFDManageLog.Infof("DeleteIndividualPFDManagementTransaction - scsAsID[%s], transID[%s]", scsAsID, transID)
+	logger.PFDManageLog.Infow("PFD transaction delete request received", "scs_as_id", scsAsID, "trans_id", transID)
 
 	nefCtx := p.Context()
 	af := nefCtx.GetAf(scsAsID)
@@ -361,7 +359,7 @@ func (p *Processor) DeleteIndividualPFDManagementTransaction(
 		})
 	}
 	delete(af.PfdTrans, afPfdTr.TransID)
-	afPfdTr.Log.Infoln("PFD Management Transaction is deleted")
+	afPfdTr.Log.Infow("PFD transaction deleted")
 
 	// TODO: Remove AfCtx if its subscriptions and transactions are both empty
 
@@ -375,8 +373,7 @@ func (p *Processor) DeleteIndividualPFDManagementTransaction(
 func (p *Processor) GetIndividualApplicationPFDManagement(
 	c *gin.Context, scsAsID, transID, appID string,
 ) {
-	logger.PFDManageLog.Infof("GetIndividualApplicationPFDManagement - scsAsID[%s], transID[%s], appID[%s]",
-		scsAsID, transID, appID)
+	logger.PFDManageLog.Infow("Application PFD read request received", "scs_as_id", scsAsID, "trans_id", transID, "app_id", appID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -435,8 +432,7 @@ func (p *Processor) GetIndividualApplicationPFDManagement(
 func (p *Processor) DeleteIndividualApplicationPFDManagement(
 	c *gin.Context, scsAsID, transID, appID string,
 ) {
-	logger.PFDManageLog.Infof("DeleteIndividualApplicationPFDManagement - scsAsID[%s], transID[%s], appID[%s]",
-		scsAsID, transID, appID)
+	logger.PFDManageLog.Infow("Application PFD delete request received", "scs_as_id", scsAsID, "trans_id", transID, "app_id", appID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -495,8 +491,7 @@ func (p *Processor) PutIndividualApplicationPFDManagement(
 	scsAsID, transID, appID string,
 	pfdData *models.PfdData,
 ) {
-	logger.PFDManageLog.Infof("PutIndividualApplicationPFDManagement - scsAsID[%s], transID[%s], appID[%s]",
-		scsAsID, transID, appID)
+	logger.PFDManageLog.Infow("Application PFD replace request received", "scs_as_id", scsAsID, "trans_id", transID, "app_id", appID)
 
 	nefCtx := p.Context()
 	af := nefCtx.GetAf(scsAsID)
@@ -559,8 +554,7 @@ func (p *Processor) PatchIndividualApplicationPFDManagement(
 	scsAsID, transID, appID string,
 	pfdData *models.PfdData,
 ) {
-	logger.PFDManageLog.Infof("PatchIndividualApplicationPFDManagement - scsAsID[%s], transID[%s], appID[%s]",
-		scsAsID, transID, appID)
+	logger.PFDManageLog.Infow("Application PFD update request received", "scs_as_id", scsAsID, "trans_id", transID, "app_id", appID)
 
 	nefCtx := p.Context()
 	af := nefCtx.GetAf(scsAsID)

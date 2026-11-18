@@ -137,7 +137,7 @@ func (s *nnrfService) RegisterNFInstance(ctx context.Context, nefCtx *nef_contex
 
 			res, err = client.NFInstanceIDDocumentApi.RegisterNFInstance(ctx, req)
 			if err != nil || res == nil {
-				logger.ConsumerLog.Infof("NEF register to NRF Error[%v]", err.Error())
+				logger.ConsumerLog.Warnw("NRF registration failed", "error", err.Error())
 				time.Sleep(RetryRegisterNrfDuration)
 				continue
 			}
@@ -152,12 +152,12 @@ func (s *nnrfService) RegisterNFInstance(ctx context.Context, nefCtx *nef_contex
 				v, ok := nf.CustomInfo["oauth2"].(bool)
 				if ok {
 					oauth2 = v
-					logger.MainLog.Infoln("OAuth2 setting receive from NRF:", oauth2)
+					logger.MainLog.Infow("OAuth2 setting received from the NRF", "oauth2", oauth2)
 				}
 			}
 			s.consumer.Context().OAuth2Required = oauth2
 			if oauth2 && s.consumer.Context().Config().NrfCertPem() == "" {
-				logger.CfgLog.Error("OAuth2 enable but no nrfCertPem provided in config.")
+				logger.CfgLog.Errorw("OAuth2 is on but no nrfCertPem is configured")
 			}
 			finish = true
 		}
@@ -256,7 +256,7 @@ func (s *nnrfService) buildNfProfile() (
 }
 
 func (s *nnrfService) DeregisterNFInstance() (problemDetails *models.ProblemDetails, err error) {
-	logger.ConsumerLog.Infof("DeregisterNFInstance")
+	logger.ConsumerLog.Infow("Deregistering from the NRF")
 
 	ctx, pd, err := s.consumer.Context().GetTokenCtx(models.ServiceName_NNRF_NFM, models.NrfNfManagementNfType_NEF)
 	if err != nil {
@@ -311,7 +311,7 @@ func (s *nnrfService) SearchNFInstances(nrfUri string, srvName models.ServiceNam
 	res, err := client.NFInstancesStoreApi.SearchNFInstances(ctx, param)
 	var result *models.SearchResult
 	if err != nil {
-		logger.ConsumerLog.Errorf("SearchNFInstances failed: %+v", err)
+		logger.ConsumerLog.Errorw("NF discovery at the NRF failed", "error", err)
 		return nil, "", err
 	}
 	if res != nil {
@@ -320,7 +320,7 @@ func (s *nnrfService) SearchNFInstances(nrfUri string, srvName models.ServiceNam
 
 	nfProf, uri, err := getProfileAndUri(result, srvName)
 	if err != nil {
-		logger.ConsumerLog.Errorf("%s", err.Error())
+		logger.ConsumerLog.Errorw("NF discovery result has no usable profile", "error", err)
 		return nil, "", err
 	}
 	return nfProf, uri, nil

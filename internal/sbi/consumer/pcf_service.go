@@ -1,6 +1,7 @@
 package consumer
 
 import (
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"net/http"
 	"reflect"
 	"strings"
@@ -49,7 +50,7 @@ func (s *npcfService) getPcfPolicyAuthUri() (string, error) {
 				models.ServiceName_NPCF_POLICYAUTHORIZATION,
 			},
 		}
-		logger.ConsumerLog.Infoln(s.consumer.Config().NrfUri())
+		logger.ConsumerLog.Infow("Looking for a PCF at the NRF", "nrf", s.consumer.Config().NrfUri())
 		_, sUri, err := s.consumer.SearchNFInstances(
 			s.consumer.Config().NrfUri(),
 			models.ServiceName_NPCF_POLICYAUTHORIZATION,
@@ -60,7 +61,7 @@ func (s *npcfService) getPcfPolicyAuthUri() (string, error) {
 		if err == nil {
 			s.consumer.Context().SetPcfPaUri(sUri)
 		}
-		logger.ConsumerLog.Debugf("Search NF Instances failed")
+		logger.ConsumerLog.Debugw("Search NF Instances failed")
 		return sUri, err
 	}
 	return uri, nil
@@ -224,7 +225,7 @@ func (s *npcfService) PutAppSession(
 			} else {
 				rspCode = http.StatusOK
 				rspBody = modRsp.AppSessionContext
-				logger.ConsumerLog.Debugf("PostAppSessions RspData: %+v", rsp.AppSessionContext)
+				logger.ConsumerLog.Debugw("PostAppSessions RspData", "rsp_data", tossilog.Lazy(rsp.AppSessionContext))
 			}
 		} else {
 			rspCode, rspBody = handleAPIServiceNoResponse(err)
@@ -291,7 +292,7 @@ func (s *npcfService) PatchAppSession(appSessionId string,
 		}
 	}
 
-	logger.ConsumerLog.Debugf("PatchAppSessions RspData: %+v", modAppSessionRsp.AppSessionContext)
+	logger.ConsumerLog.Debugw("PatchAppSessions RspData", "rsp_data", tossilog.Lazy(modAppSessionRsp.AppSessionContext))
 
 	return &modAppSessionRsp.AppSessionContext, nil, nil
 }
@@ -363,6 +364,6 @@ func getAppSessIDFromRspLocationHeader(loc string) string {
 		index := strings.LastIndex(loc, "/")
 		appSessID = loc[index+1:]
 	}
-	logger.ConsumerLog.Infof("appSessID=%q", appSessID)
+	logger.ConsumerLog.Infow("PCF application session", "app_sess_id", appSessID)
 	return appSessID
 }

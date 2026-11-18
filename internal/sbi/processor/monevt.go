@@ -4,6 +4,7 @@
 package processor
 
 import (
+	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
 	"net/http"
 	"sort"
 	"strings"
@@ -296,8 +297,7 @@ func plmnString(plmn *models.PlmnId) string {
 func (p *Processor) PostMonitoringEventSubscription(
 	c *gin.Context, scsAsID string, monSub *MonitoringEventSubscription,
 ) {
-	logger.MonEvtLog.Infof("PostMonitoringEventSubscription - scsAsID[%s], type[%s]",
-		scsAsID, monSub.MonitoringType)
+	logger.MonEvtLog.Infow("Monitoring event subscription create request received", "scs_as_id", scsAsID, "type", monSub.MonitoringType)
 
 	if pd := validateMonSub(monSub); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -308,14 +308,14 @@ func (p *Processor) PostMonitoringEventSubscription(
 	// The AMF knows the UE only by SUPI.
 	supi, pd, err := p.Consumer().GpsiToSupi(monSub.gpsi())
 	if err != nil {
-		logger.MonEvtLog.Errorf("GPSI translation failed for [%s]: %v", monSub.gpsi(), err)
+		logger.MonEvtLog.Errorw("GPSI to SUPI translation failed", "gpsi", monSub.gpsi(), "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure("Query to UDM failed")
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(int(problemDetails.Status), problemDetails)
 		return
 	}
 	if pd != nil {
-		logger.MonEvtLog.Warnf("No SUPI for gpsi[%s]: %s", monSub.gpsi(), pd.Detail)
+		logger.MonEvtLog.Warnw("No SUPI for this GPSI", "gpsi", monSub.gpsi(), "detail", pd.Detail)
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		c.JSON(int(pd.Status), pd)
 		return
@@ -343,7 +343,7 @@ func (p *Processor) PostMonitoringEventSubscription(
 
 	created, pdAmf, err := p.Consumer().CreateAmfEventSubscription(amfSub)
 	if err != nil {
-		logger.MonEvtLog.Errorf("AMF subscription failed: %v", err)
+		logger.MonEvtLog.Errorw("AMF event subscription failed", "error", err)
 		problemDetails := openapi.ProblemDetailsSystemFailure("Query to AMF failed")
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, problemDetails.Cause)
 		c.JSON(int(problemDetails.Status), problemDetails)
@@ -352,8 +352,7 @@ func (p *Processor) PostMonitoringEventSubscription(
 	if pdAmf != nil {
 		// The usual case here is 403 "UE is not served by this AMF" - the UE is
 		// provisioned but not registered. Pass the AMF's own answer through.
-		logger.MonEvtLog.Warnf("AMF rejected the subscription for supi[%s]: %d %s",
-			supi, pdAmf.Status, pdAmf.Detail)
+		logger.MonEvtLog.Warnw("AMF rejected the event subscription", "supi", supi, "status", pdAmf.Status, "detail", pdAmf.Detail)
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pdAmf.Cause)
 		c.JSON(int(pdAmf.Status), pdAmf)
 		return
@@ -365,7 +364,7 @@ func (p *Processor) PostMonitoringEventSubscription(
 		// legitimately produce no report - a registered UE has not lost
 		// connectivity - and without this there is no way to tell that apart from
 		// the AMF having returned nothing at all.
-		logger.MonEvtLog.Debugf("AMF report[%d]: %+v", i, created.ReportList[i])
+		logger.MonEvtLog.Debugw("AMF report", "i", i, "report_list", tossilog.Lazy(created.ReportList[i]))
 		if rep, ok := toMonitoringEventReport(monSub, &created.ReportList[i]); ok {
 			reports = append(reports, rep)
 		}
@@ -381,16 +380,13 @@ func (p *Processor) PostMonitoringEventSubscription(
 		if created.SubscriptionId != "" {
 			if pdDel, errDel := p.Consumer().DeleteAmfEventSubscription(
 				created.SubscriptionId); errDel != nil {
-				monSubCtx.Log.Warnf("Could not release AMF subscription [%s]: %v",
-					created.SubscriptionId, errDel)
+				monSubCtx.Log.Warnw("AMF event subscription could not be released", "amf_sub_id", created.SubscriptionId, "error", errDel)
 			} else if pdDel != nil {
-				monSubCtx.Log.Warnf("AMF refused to release subscription [%s]: %s",
-					created.SubscriptionId, pdDel.Detail)
+				monSubCtx.Log.Warnw("AMF refused to release the event subscription", "amf_sub_id", created.SubscriptionId, "detail", pdDel.Detail)
 			}
 		}
 
-		monSubCtx.Log.Infof("One-time %s answered for gpsi[%s] with %d report(s)",
-			monSub.MonitoringType, monSub.gpsi(), len(reports))
+		monSubCtx.Log.Infow("One-time monitoring request answered", "type", monSub.MonitoringType, "gpsi", monSub.gpsi(), "reports", len(reports))
 
 		// TS 29.122: a one-time request is answered with 200 and the report
 		// inline, not 201 and a subscription.
@@ -407,10 +403,9 @@ func (p *Processor) PostMonitoringEventSubscription(
 
 	// Say this once, clearly, per subscription: the resource exists and is correct,
 	// but on this core nothing will ever be posted to notificationDestination.
-	monSubCtx.Log.Warnf("Continuous %s subscription stored for gpsi[%s], but TOSSI Core's AMF "+
-		"has no event notification sender - no further report will reach [%s]. "+
-		"Use maximumNumberOfReports=1 for an answer now.",
-		monSub.MonitoringType, monSub.gpsi(), monSub.NotificationDestination)
+	monSubCtx.Log.Warnw("Continuous monitoring subscription stored, but the TossiCore AMF has no event "+
+		"notification sender: no further report reaches the AF (use maximumNumberOfReports=1 for an answer now)",
+		"type", monSub.MonitoringType, "gpsi", monSub.gpsi(), "notification_destination", monSub.NotificationDestination)
 
 	c.Header("Location", subURI)
 	c.JSON(http.StatusCreated, monSub)
@@ -419,7 +414,7 @@ func (p *Processor) PostMonitoringEventSubscription(
 // GetMonitoringEventSubscriptions reads all of an AF's subscriptions.
 // 3GPP TS 29.122 clause 5.3.2
 func (p *Processor) GetMonitoringEventSubscriptions(c *gin.Context, scsAsID string) {
-	logger.MonEvtLog.Infof("GetMonitoringEventSubscriptions - scsAsID[%s]", scsAsID)
+	logger.MonEvtLog.Infow("Monitoring event subscriptions read request received", "scs_as_id", scsAsID)
 
 	af := p.Context().GetAf(scsAsID)
 	if af == nil {
@@ -444,8 +439,7 @@ func (p *Processor) GetMonitoringEventSubscriptions(c *gin.Context, scsAsID stri
 // GetIndividualMonitoringEventSubscription reads one subscription.
 // 3GPP TS 29.122 clause 5.3.3
 func (p *Processor) GetIndividualMonitoringEventSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.MonEvtLog.Infof("GetIndividualMonitoringEventSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.MonEvtLog.Infow("Monitoring event subscription read request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findMonSub(scsAsID, subID)
 	if pd != nil {
@@ -468,8 +462,7 @@ func (p *Processor) GetIndividualMonitoringEventSubscription(c *gin.Context, scs
 func (p *Processor) PutIndividualMonitoringEventSubscription(
 	c *gin.Context, scsAsID, subID string, monSub *MonitoringEventSubscription,
 ) {
-	logger.MonEvtLog.Infof("PutIndividualMonitoringEventSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.MonEvtLog.Infow("Monitoring event subscription replace request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	if pd := validateMonSub(monSub); pd != nil {
 		c.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
@@ -518,8 +511,7 @@ func (p *Processor) PutIndividualMonitoringEventSubscription(
 	// The replacement is in place; drop the one it replaced.
 	if sub.AmfSubID != "" {
 		if _, errDel := p.Consumer().DeleteAmfEventSubscription(sub.AmfSubID); errDel != nil {
-			sub.Log.Warnf("Could not release the replaced AMF subscription [%s]: %v",
-				sub.AmfSubID, errDel)
+			sub.Log.Warnw("Replaced AMF event subscription could not be released", "amf_sub_id", sub.AmfSubID, "error", errDel)
 		}
 	}
 
@@ -541,8 +533,7 @@ func (p *Processor) PutIndividualMonitoringEventSubscription(
 // the AMF subscription behind it.
 // 3GPP TS 29.122 clause 5.3.3
 func (p *Processor) DeleteIndividualMonitoringEventSubscription(c *gin.Context, scsAsID, subID string) {
-	logger.MonEvtLog.Infof("DeleteIndividualMonitoringEventSubscription - scsAsID[%s], subID[%s]",
-		scsAsID, subID)
+	logger.MonEvtLog.Infow("Monitoring event subscription delete request received", "scs_as_id", scsAsID, "sub_id", subID)
 
 	af, sub, pd := p.findMonSub(scsAsID, subID)
 	if pd != nil {
@@ -560,15 +551,14 @@ func (p *Processor) DeleteIndividualMonitoringEventSubscription(c *gin.Context, 
 	// result.
 	if sub.AmfSubID != "" {
 		if pdAmf, err := p.Consumer().DeleteAmfEventSubscription(sub.AmfSubID); err != nil {
-			sub.Log.Warnf("Could not release AMF subscription [%s]: %v", sub.AmfSubID, err)
+			sub.Log.Warnw("AMF event subscription could not be released", "amf_sub_id", sub.AmfSubID, "error", err)
 		} else if pdAmf != nil {
-			sub.Log.Warnf("AMF refused to release subscription [%s]: %s",
-				sub.AmfSubID, pdAmf.Detail)
+			sub.Log.Warnw("AMF refused to release the event subscription", "amf_sub_id", sub.AmfSubID, "detail", pdAmf.Detail)
 		}
 	}
 
 	delete(af.MonSubs, subID)
-	sub.Log.Infoln("Monitoring event subscription deleted")
+	sub.Log.Infow("Monitoring event subscription deleted")
 	c.Status(http.StatusNoContent)
 }
 

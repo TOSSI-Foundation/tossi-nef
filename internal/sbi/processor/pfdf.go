@@ -17,7 +17,7 @@ import (
 // Resource structure: 5.3.1
 // Request/Response  : 5.3.2.3.1
 func (p *Processor) GetApplicationsPFD(c *gin.Context, appIDs []string) {
-	logger.PFDFLog.Infof("GetApplicationsPFD - appIDs: %v", appIDs)
+	logger.PFDFLog.Infow("Application PFDs read request received", "app_ids", appIDs)
 
 	// TODO: Support SupportedFeatures
 	pdfDataForAppExt, pd, errAppDataGet := p.Consumer().AppDataPfdsGet(appIDs)
@@ -51,7 +51,7 @@ func (p *Processor) GetApplicationsPFD(c *gin.Context, appIDs []string) {
 // Resource structure: 5.3.1
 // Request/Response  : 5.3.3.3.1
 func (p *Processor) GetIndividualApplicationPFD(c *gin.Context, appID string) {
-	logger.PFDFLog.Infof("GetIndividualApplicationPFD - appID[%s]", appID)
+	logger.PFDFLog.Infow("Application PFD read request received", "app_id", appID)
 
 	// TODO: Support SupportedFeatures
 	pdfDataRsp, pdfDataProblemDetails, errPdfData := p.Consumer().AppDataPfdsAppIdGet(appID)
@@ -81,7 +81,7 @@ func (p *Processor) GetIndividualApplicationPFD(c *gin.Context, appID string) {
 // Resource structure: 5.3.1
 // Request/Response  : 5.3.4.3.1
 func (p *Processor) PostPFDSubscriptions(c *gin.Context, pfdSubsc *models.PfdSubscription) {
-	logger.PFDFLog.Infof("PostPFDSubscriptions - appIDs: %v", pfdSubsc.ApplicationIds)
+	logger.PFDFLog.Infow("PFD subscription create request received", "app_ids", pfdSubsc.ApplicationIds)
 
 	// TODO: Support SupportedFeatures
 	if len(pfdSubsc.NotifyUri) == 0 {
@@ -108,7 +108,7 @@ func (p *Processor) PostPFDSubscriptions(c *gin.Context, pfdSubsc *models.PfdSub
 // Resource structure: 5.3.1
 // Request/Response  : 5.3.5.3.1
 func (p *Processor) DeleteIndividualPFDSubscription(c *gin.Context, subID string) {
-	logger.PFDFLog.Infof("DeleteIndividualPFDSubscription - subID[%s]", subID)
+	logger.PFDFLog.Infow("PFD subscription delete request received", "sub_id", subID)
 
 	if err := p.Notifier().PfdChangeNotifier.DeletePfdSub(subID); err != nil {
 		pd := openapi.ProblemDetailsDataNotFound(err.Error())

@@ -3,7 +3,7 @@
 
 package context
 
-import "github.com/sirupsen/logrus"
+import "go.uber.org/zap"
 
 // AfBdtSubscription is one background-data-transfer subscription of an AF
 // (3GPP TS 29.122 clause 5.9).
@@ -20,5 +20,5 @@ type AfBdtSubscription struct {
 	SubID       string
 	BdtPolicyID string
 	Bdt         any
-	Log         *logrus.Entry
+	Log         *zap.SugaredLogger
 }

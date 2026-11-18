@@ -49,7 +49,7 @@ func (s *Server) apiPostPFDSubscriptions(gc *gin.Context) {
 	var pfdSubsc models.PfdSubscription
 	reqBody, err := gc.GetRawData()
 	if err != nil {
-		logger.SBILog.Errorf("Get Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be read", "error", err)
 		pd := openapi.ProblemDetailsSystemFailure(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusInternalServerError, pd)
@@ -58,7 +58,7 @@ func (s *Server) apiPostPFDSubscriptions(gc *gin.Context) {
 
 	err = openapi.Deserialize(&pfdSubsc, reqBody, "application/json")
 	if err != nil {
-		logger.SBILog.Errorf("Deserialize Request Body error: %+v", err)
+		logger.SBILog.Errorw("Request body could not be decoded", "error", err)
 		pd := openapi.ProblemDetailsMalformedReqSyntax(err.Error())
 		gc.Set(sbi.IN_PB_DETAILS_CTX_STR, pd.Cause)
 		gc.JSON(http.StatusBadRequest, pd)

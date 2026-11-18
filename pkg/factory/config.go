@@ -13,7 +13,6 @@ import (
 	"sync"
 
 	"github.com/asaskevich/govalidator"
-	"github.com/davecgh/go-spew/spew"
 	"github.com/free5gc/nef/internal/logger"
 	"github.com/free5gc/openapi/models"
 	"github.com/google/uuid"
@@ -161,21 +160,20 @@ func (c *Config) GetNfInstanceId() string {
 
 	var nfInstanceId string
 
-	logger.CfgLog.Debugf("Fetching nfInstanceId from env var \"%s\"", NefDefaultNfInstanceIdEnvVar)
+	logger.CfgLog.Debugw("Reading nfInstanceId from the environment", "nef_default_nf_instance_id_env_var", NefDefaultNfInstanceIdEnvVar)
 
 	if nfInstanceId = os.Getenv(NefDefaultNfInstanceIdEnvVar); nfInstanceId == "" {
-		logger.CfgLog.Debugf("No value found for \"%s\" env, fallback on config nfInstanceId : %s",
-			NefDefaultNfInstanceIdEnvVar, c.Configuration.NfInstanceId)
+		logger.CfgLog.Debugw("No nfInstanceId in the environment: using the configured one", "nef_default_nf_instance_id_env_var", NefDefaultNfInstanceIdEnvVar, "nf_instance", c.Configuration.NfInstanceId)
 		return c.Configuration.NfInstanceId
 	}
 
 	if err := uuid.Validate(nfInstanceId); err != nil {
-		logger.CfgLog.Errorf("Env var \"%s\" is not a valid uuid, "+
-			"fallback on configuration nfInstanceId : %s", NefDefaultNfInstanceIdEnvVar, c.Configuration.NfInstanceId)
+		logger.CfgLog.Errorw("Environment variable is not a valid UUID: using the configured NF instance ID",
+			"variable", NefDefaultNfInstanceIdEnvVar, "nf_instance", c.Configuration.NfInstanceId)
 		return c.Configuration.NfInstanceId
 	}
 
-	logger.CfgLog.Debugf("nfInstanceId from %s : %s", NefDefaultNfInstanceIdEnvVar, nfInstanceId)
+	logger.CfgLog.Debugw("NfInstanceId", "nef_default_nf_instance_id_env_var", NefDefaultNfInstanceIdEnvVar, "nf_instance", nfInstanceId)
 
 	return nfInstanceId
 }
@@ -283,7 +281,7 @@ func (c *Config) GetMetricsBindingIP() string {
 
 	if c.Configuration.Metrics.BindingIPv4 != "" {
 		if bindIP = os.Getenv(c.Configuration.Metrics.BindingIPv4); bindIP != "" {
-			logger.CfgLog.Infof("Parsing ServerIPv4 [%s] from ENV Variable", bindIP)
+			logger.CfgLog.Infow("SBI server address read from the environment", "addr", bindIP)
 		} else {
 			bindIP = c.Configuration.Metrics.BindingIPv4
 		}
@@ -343,15 +341,29 @@ func appendInvalid(err error) error {
 	return error(errs)
 }
 
+// Print writes the configuration in use as one line: the NF instance, the SBI and metrics addresses, the NRF and the
+// services the NEF offers.
 func (c *Config) Print() {
 	c.RLock()
 	defer c.RUnlock()
 
-	spew.Config.Indent = "\t"
-	str := spew.Sdump(c.Configuration)
-	logger.CfgLog.Infof("==================================================")
-	logger.CfgLog.Infof("%s", str)
-	logger.CfgLog.Infof("==================================================")
+	cfg := c.Configuration
+	if cfg == nil {
+		return
+	}
+	services := make([]string, 0, len(cfg.ServiceList))
+	for _, s := range cfg.ServiceList {
+		services = append(services, s.ServiceName)
+	}
+	fields := []any{"nf_instance", cfg.NfInstanceId, "nrf", cfg.NrfUri, "services", strings.Join(services, ",")}
+	if s := cfg.Sbi; s != nil {
+		fields = append(fields, "sbi_scheme", s.Scheme, "register_addr", s.RegisterIPv4, "bind_addr", s.BindingIPv4,
+			"port", s.Port)
+	}
+	if m := cfg.Metrics; m != nil && m.Enable {
+		fields = append(fields, "metrics_addr", fmt.Sprintf("%s://%s:%d", m.Scheme, m.BindingIPv4, m.Port))
+	}
+	logger.CfgLog.Infow("Configuration in use", fields...)
 }
 
 func (c *Config) Version() string {
@@ -369,7 +381,7 @@ func (c *Config) SetLogEnable(enable bool) {
 	defer c.Unlock()
 
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		c.Logger = &Logger{
 			Enable: enable,
 			Level:  "info",
@@ -384,7 +396,7 @@ func (c *Config) SetLogLevel(level string) {
 	defer c.Unlock()
 
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		c.Logger = &Logger{
 			Level: level,
 		}
@@ -398,7 +410,7 @@ func (c *Config) SetLogReportCaller(reportCaller bool) {
 	defer c.Unlock()
 
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		c.Logger = &Logger{
 			Level:        "info",
 			ReportCaller: reportCaller,
@@ -412,7 +424,7 @@ func (c *Config) GetLogEnable() bool {
 	c.RLock()
 	defer c.RUnlock()
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		return false
 	}
 	return c.Logger.Enable
@@ -422,7 +434,7 @@ func (c *Config) GetLogLevel() string {
 	c.RLock()
 	defer c.RUnlock()
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		return "info"
 	}
 	return c.Logger.Level
@@ -432,7 +444,7 @@ func (c *Config) GetLogReportCaller() bool {
 	c.RLock()
 	defer c.RUnlock()
 	if c.Logger == nil {
-		logger.CfgLog.Warnf("Logger should not be nil")
+		logger.CfgLog.Warnw("No logger configuration")
 		return false
 	}
 	return c.Logger.ReportCaller
@@ -465,7 +477,7 @@ func (c *Config) SbiBindingIP() string {
 	bindIP := "0.0.0.0"
 	if c.Configuration.Sbi.BindingIPv4 != "" {
 		if bindIP = os.Getenv(c.Configuration.Sbi.BindingIPv4); bindIP != "" {
-			logger.CfgLog.Infof("Parsing ServerIPv4 [%s] from ENV Variable", bindIP)
+			logger.CfgLog.Infow("SBI server address read from the environment", "addr", bindIP)
 		} else {
 			bindIP = c.Configuration.Sbi.BindingIPv4
 		}
