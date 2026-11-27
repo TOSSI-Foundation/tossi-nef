@@ -153,7 +153,7 @@ func (p *Processor) discoverSenf() ([]discoveredSenf, error) {
 		}
 		out = append(out, d)
 	}
-	logger.CtxLog.Infof("NRF discovery: %d SenF instance(s)", len(out))
+	logger.CtxLog.Debugw("SenF instances discovered at the NRF", "instances", len(out))
 	senfDisc.entries, senfDisc.at = out, time.Now()
 	return out, nil
 }
@@ -181,7 +181,7 @@ func (p *Processor) selectSenf(target json.RawMessage) (string, error) {
 		}
 		for _, a := range d.areas {
 			if areaCovers(a, lat, lon) {
-				logger.CtxLog.Infof("SenF %s selected: its service area covers the target area", d.id)
+				logger.CtxLog.Infow("SenF selected: its service area covers the target area", "nf_instance", d.id)
 				return d.apiRoot, nil
 			}
 		}

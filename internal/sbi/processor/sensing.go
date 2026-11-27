@@ -185,14 +185,14 @@ func relayProblem(c *gin.Context, status int, raw []byte) {
 
 // PostSensingSubscription creates a subscription (TS 29.522 5.49.2.2.3.1).
 func (p *Processor) PostSensingSubscription(c *gin.Context, afID string, s *SensingSrvSubs) {
-	logger.CtxLog.Infof("PostSensingSubscription - afID[%s]", afID)
+	logger.CtxLog.Infow("Sensing subscription request received", "af_id", afID)
 	if pd := validateSensing(s); pd != nil {
 		sensingProblem(c, pd)
 		return
 	}
 	senf, err := p.selectSenf(s.SensReq.ExtTargetArea)
 	if err != nil {
-		logger.CtxLog.Errorf("SenF selection: %v", err)
+		logger.CtxLog.Errorw("No SenF selected", "error", err)
 		sensingProblem(c, openapi.ProblemDetailsSystemFailure("SenF selection: "+err.Error()))
 		return
 	}
@@ -201,7 +201,7 @@ func (p *Processor) PostSensingSubscription(c *gin.Context, afID string, s *Sens
 	status, hdr, raw, err := st.senfCall(http.MethodPost, senf+"/nsenf-sensing/v1/subscriptions", "application/json",
 		toNsenf(afID, id, p.sensingCallback(id), s))
 	if err != nil {
-		logger.CtxLog.Errorf("SenF unreachable: %v", err)
+		logger.CtxLog.Errorw("SenF unreachable", "error", err)
 		sensingProblem(c, openapi.ProblemDetailsSystemFailure("SenF unreachable"))
 		return
 	}
@@ -373,7 +373,7 @@ func (p *Processor) SensingNotification(c *gin.Context, nefSubID string, n *nsen
 	}
 	status, _, _, err := st.senfCall(http.MethodPost, sub.notifURI, "application/json", out)
 	if err != nil || status/100 != 2 {
-		logger.CtxLog.Warnf("AF notification for %s failed: %v %d", nefSubID, err, status)
+		logger.CtxLog.Warnw("AF notification failed", "subscription", nefSubID, "error", err, "status", status)
 	}
 	c.Status(http.StatusNoContent)
 }
