@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/free5gc/nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 	"github.com/free5gc/openapi"
 	"github.com/free5gc/openapi/models"
 	"github.com/free5gc/util/metrics/sbi"

@@ -1,4 +1,4 @@
-module github.com/free5gc/nef
+module github.com/TOSSI-Foundation/tossi-nef
 
 go 1.26.2
 

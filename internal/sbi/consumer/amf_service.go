@@ -13,7 +13,7 @@ import (
 	"github.com/free5gc/openapi/nrf/NFDiscovery"
 	sbi_metrics "github.com/free5gc/util/metrics/sbi"
 
-	"github.com/free5gc/nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 )
 
 type namfService struct {

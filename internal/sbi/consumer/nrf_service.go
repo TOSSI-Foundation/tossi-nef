@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	nef_context "github.com/free5gc/nef/internal/context"
-	"github.com/free5gc/nef/internal/logger"
+	nef_context "github.com/TOSSI-Foundation/tossi-nef/internal/context"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 	"github.com/free5gc/openapi"
 	"github.com/free5gc/openapi/models"
 	"github.com/free5gc/openapi/nrf/NFDiscovery"

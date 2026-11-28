@@ -10,9 +10,9 @@ import (
 	"syscall"
 
 	tossilog "github.com/TOSSI-Foundation/Tossi-libs/util/logger"
-	"github.com/free5gc/nef/internal/logger"
-	"github.com/free5gc/nef/pkg/factory"
-	nefapp "github.com/free5gc/nef/pkg/service"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/pkg/factory"
+	nefapp "github.com/TOSSI-Foundation/tossi-nef/pkg/service"
 	"github.com/urfave/cli/v2"
 )
 

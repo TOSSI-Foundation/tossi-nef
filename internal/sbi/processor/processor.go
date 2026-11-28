@@ -1,9 +1,9 @@
 package processor
 
 import (
-	"github.com/free5gc/nef/internal/sbi/consumer"
-	"github.com/free5gc/nef/internal/sbi/notifier"
-	"github.com/free5gc/nef/pkg/app"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/sbi/consumer"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/sbi/notifier"
+	"github.com/TOSSI-Foundation/tossi-nef/pkg/app"
 )
 
 type nef interface {

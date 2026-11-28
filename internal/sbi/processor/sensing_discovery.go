@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/free5gc/nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 )
 
 // SenF selection (TS 23.137 5.2.1): with no senfUri configured the NEF

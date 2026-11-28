@@ -1,8 +1,8 @@
 package app
 
 import (
-	nef_context "github.com/free5gc/nef/internal/context"
-	"github.com/free5gc/nef/pkg/factory"
+	nef_context "github.com/TOSSI-Foundation/tossi-nef/internal/context"
+	"github.com/TOSSI-Foundation/tossi-nef/pkg/factory"
 )
 
 type App interface {

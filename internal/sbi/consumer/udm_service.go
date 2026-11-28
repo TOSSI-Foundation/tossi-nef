@@ -16,7 +16,7 @@ import (
 	"github.com/free5gc/openapi/udm/SubscriberDataManagement"
 	sbi_metrics "github.com/free5gc/util/metrics/sbi"
 
-	"github.com/free5gc/nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 )
 
 type nudmService struct {

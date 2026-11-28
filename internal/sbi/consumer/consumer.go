@@ -1,8 +1,8 @@
 package consumer
 
 import (
-	"github.com/free5gc/nef/internal/logger"
-	"github.com/free5gc/nef/pkg/app"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/pkg/app"
 	"github.com/free5gc/openapi"
 	"github.com/free5gc/openapi/amf/EventExposure"
 	"github.com/free5gc/openapi/nrf/NFDiscovery"

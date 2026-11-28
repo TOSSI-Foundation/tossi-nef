@@ -167,4 +167,4 @@ close this, and the PCF does honour those fields.
 - 3GPP TS 29.554, background data transfer policy
 - 3GPP TS 29.503 and TS 29.504, UDM and UDR
 - 3GPP TS 29.518, AMF event exposure
-- Based on the free5GC NEF, https://github.com/free5gc/nef (Apache-2.0)
+- Based on the free5GC NEF, https://github.com/TOSSI-Foundation/tossi-nef (Apache-2.0)

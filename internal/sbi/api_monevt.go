@@ -6,8 +6,8 @@ package sbi
 import (
 	"net/http"
 
-	"github.com/free5gc/nef/internal/logger"
-	"github.com/free5gc/nef/internal/sbi/processor"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/sbi/processor"
 	"github.com/free5gc/openapi"
 	"github.com/free5gc/util/metrics/sbi"
 	"github.com/gin-gonic/gin"
