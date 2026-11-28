@@ -17,8 +17,8 @@ import (
 	"github.com/TOSSI-Foundation/tossi-nef/internal/sbi/processor"
 	"github.com/TOSSI-Foundation/tossi-nef/pkg/app"
 	"github.com/TOSSI-Foundation/tossi-nef/pkg/factory"
-	"github.com/free5gc/util/metrics"
-	"github.com/free5gc/util/metrics/utils"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics/utils"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.uber.org/zap/zapcore"
 )

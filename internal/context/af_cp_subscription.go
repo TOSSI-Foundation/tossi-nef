@@ -9,7 +9,7 @@ import "go.uber.org/zap"
 // (3GPP TS 29.122 clause 5.10).
 //
 // CpInfo is held as `any` deliberately. The northbound CpInfo model is declared in
-// internal/sbi/processor (it has no generated counterpart in free5gc/openapi and
+// internal/sbi/processor (it has no generated counterpart in internal/lib/openapi and
 // belongs with the code that maps it), and importing processor from context would
 // create a cycle. The processor asserts the concrete type when it reads it back.
 type AfCpSubscription struct {

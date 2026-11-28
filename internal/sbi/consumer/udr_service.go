@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/free5gc/openapi"
-	"github.com/free5gc/openapi/models"
-	"github.com/free5gc/openapi/nrf/NFDiscovery"
-	"github.com/free5gc/openapi/udr/DataRepository"
-	sbi_metrics "github.com/free5gc/util/metrics/sbi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFDiscovery"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udr/DataRepository"
+	sbi_metrics "github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics/sbi"
 )
 
 type nudrService struct {

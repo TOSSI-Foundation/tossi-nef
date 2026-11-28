@@ -121,7 +121,7 @@ func AddLogFile(path string) error {
 }
 
 // Logrus returns a logrus logger whose lines are written by log, in the TossiCore format, for libraries that accept
-// only logrus (free5gc's metrics server). It writes nothing itself; the level is decided by log.
+// only logrus (the metrics server in internal/lib/util). It writes nothing itself; the level is decided by log.
 func Logrus(log *zap.SugaredLogger) *logrus.Entry {
 	l := logrus.New()
 	l.SetOutput(io.Discard)

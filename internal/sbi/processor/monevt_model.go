@@ -6,18 +6,18 @@ package processor
 import (
 	"time"
 
-	"github.com/free5gc/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
 )
 
 // Northbound models for Monitoring Event - 3GPP TS 29.122 clause 5.3.
 //
-// Hand-written for the same reason as cpprov_model.go: free5gc/openapi carries the
+// Hand-written for the same reason as cpprov_model.go: internal/lib/openapi carries the
 // *southbound* Namf_EventExposure payloads (AmfEventSubscription, AmfEvent,
 // AmfEventReport) but nothing AF-facing from TS 29.122. Where a generated enum
 // already means exactly the same thing it is reused rather than redeclared -
 // models.LossOfConnectivityReason is the example.
 //
-// If these are ever contributed upstream they belong in free5gc/openapi, generated
+// If these are ever contributed upstream they belong in internal/lib/openapi, generated
 // from the TS 29.122 OpenAPI file, not hand-maintained in the NEF.
 
 // MonitoringType - TS 29.122 clause 5.3.2.4.

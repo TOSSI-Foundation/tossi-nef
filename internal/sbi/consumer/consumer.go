@@ -3,15 +3,15 @@ package consumer
 import (
 	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 	"github.com/TOSSI-Foundation/tossi-nef/pkg/app"
-	"github.com/free5gc/openapi"
-	"github.com/free5gc/openapi/amf/EventExposure"
-	"github.com/free5gc/openapi/nrf/NFDiscovery"
-	"github.com/free5gc/openapi/nrf/NFManagement"
-	"github.com/free5gc/openapi/pcf/BDTPolicyControl"
-	"github.com/free5gc/openapi/pcf/PolicyAuthorization"
-	"github.com/free5gc/openapi/udm/ParameterProvision"
-	"github.com/free5gc/openapi/udm/SubscriberDataManagement"
-	"github.com/free5gc/openapi/udr/DataRepository"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/amf/EventExposure"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFDiscovery"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFManagement"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/pcf/BDTPolicyControl"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/pcf/PolicyAuthorization"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udm/ParameterProvision"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udm/SubscriberDataManagement"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udr/DataRepository"
 )
 
 type nef interface {

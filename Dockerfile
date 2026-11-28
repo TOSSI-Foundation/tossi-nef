@@ -10,7 +10,7 @@ COPY . .
 ARG VERSION=dev
 ARG TOSSI_LDFLAGS
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/free5gc/util/version.VERSION=${VERSION} ${TOSSI_LDFLAGS}" \
+    -ldflags "-s -w ${TOSSI_LDFLAGS}" \
     -o /out/nef ./cmd
 
 FROM alpine:3.24 AS nef

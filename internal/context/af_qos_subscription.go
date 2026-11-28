@@ -4,7 +4,7 @@
 package context
 
 import (
-	"github.com/free5gc/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
 	"go.uber.org/zap"
 )
 

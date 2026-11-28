@@ -15,9 +15,9 @@ import (
 	nef_util "github.com/TOSSI-Foundation/tossi-nef/internal/util"
 	"github.com/TOSSI-Foundation/tossi-nef/pkg/app"
 	"github.com/TOSSI-Foundation/tossi-nef/pkg/factory"
-	"github.com/free5gc/openapi/models"
-	"github.com/free5gc/util/httpwrapper"
-	"github.com/free5gc/util/metrics"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/httpwrapper"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )

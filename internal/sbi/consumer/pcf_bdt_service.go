@@ -11,11 +11,11 @@ import (
 	"sync"
 
 	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
-	"github.com/free5gc/openapi"
-	"github.com/free5gc/openapi/models"
-	"github.com/free5gc/openapi/nrf/NFDiscovery"
-	"github.com/free5gc/openapi/pcf/BDTPolicyControl"
-	sbi_metrics "github.com/free5gc/util/metrics/sbi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFDiscovery"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/pcf/BDTPolicyControl"
+	sbi_metrics "github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics/sbi"
 )
 
 // Npcf_BDTPolicyControl consumer - 3GPP TS 29.554.
@@ -27,7 +27,7 @@ import (
 
 // bdtPolicyDataPatch is the flat TS 29.554 Update body TOSSI Core's PCF decodes.
 //
-// It is declared here because free5gc/openapi's models.BdtPolicyDataPatch is the
+// It is declared here because internal/lib/openapi's models.BdtPolicyDataPatch is the
 // *UDR* shape - it carries bdtRefId and no selTransPolicyId - and the PCF-facing
 // wrapper it does have (models.PatchBdtPolicy) is the form this PCF cannot read.
 type bdtPolicyDataPatch struct {
@@ -234,7 +234,7 @@ func (s *npcfBdtService) GetBdtPolicy(bdtPolicyID string) (
 //
 // The generated UpdateBDTPolicy client cannot be used. TS 29.554 has had two shapes
 // for this body: the flat BdtPolicyDataPatch, {"selTransPolicyId": N}, and the newer
-// PatchBdtPolicy wrapper, {"bdtPolData": {"selTransPolicyId": N}}. free5gc/openapi
+// PatchBdtPolicy wrapper, {"bdtPolData": {"selTransPolicyId": N}}. internal/lib/openapi
 // v1.2.4 sends the wrapper; TOSSI Core's PCF decodes the flat form
 // (bdtpolicy/api_individual_bdt_policy_document_routers.go). The failure is silent
 // rather than loud: unmarshalling the wrapper into the flat struct succeeds and

@@ -6,24 +6,24 @@ package processor
 import (
 	"time"
 
-	"github.com/free5gc/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
 )
 
 // Northbound models for CP Parameter Provisioning - 3GPP TS 29.122 clause 5.10.
 //
-// These are hand-written rather than taken from free5gc/openapi because that
+// These are hand-written rather than taken from internal/lib/openapi because that
 // library has no TS 29.122 provisioning models: it carries the *southbound*
 // payloads (ExpectedUeBehaviour, ScheduledCommunicationTime, PpData) but not the
 // AF-facing CpInfo/CpParameterSet wrapper. Everything below therefore maps onto
 // existing generated models rather than redefining them - only the wrapper and
 // the enum that TS 29.122 adds on top are declared here.
 //
-// If these are ever contributed upstream they belong in free5gc/openapi, generated
+// If these are ever contributed upstream they belong in internal/lib/openapi, generated
 // from the TS 29.122 OpenAPI file, not hand-maintained in the NEF.
 
 // PeriodicCommunicationIndicator - TS 29.122 table 5.10.2.1.3-1.
 //
-// Note the upstream spelling: the generated enum in free5gc/openapi is
+// Note the upstream spelling: the generated enum in internal/lib/openapi is
 // "PIORIODICALLY" (a typo carried from the 3GPP YAML). We accept the correct
 // spelling from AFs and normalise, so an AF is not forced to reproduce a typo.
 type PeriodicCommunicationIndicator string

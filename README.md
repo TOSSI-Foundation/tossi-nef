@@ -97,9 +97,9 @@ internal/context/               af_qos_subscription.go  af_monitoring_subscripti
                                 af_cp_subscription.go   af_bdt_subscription.go
 ```
 
-The northbound models are hand written. `free5gc/openapi` carries the southbound payloads
+The northbound models are hand written. `internal/lib/openapi` carries the southbound payloads
 but nothing application facing from TS 29.122. If this work is contributed upstream those
-models belong in `free5gc/openapi`, generated from the specification, rather than hand
+models belong in `internal/lib/openapi`, generated from the specification, rather than hand
 maintained here.
 
 ## Build
@@ -167,4 +167,4 @@ close this, and the PCF does honour those fields.
 - 3GPP TS 29.554, background data transfer policy
 - 3GPP TS 29.503 and TS 29.504, UDM and UDR
 - 3GPP TS 29.518, AMF event exposure
-- Based on the free5GC NEF, https://github.com/TOSSI-Foundation/tossi-nef (Apache-2.0)
+- Source: https://github.com/TOSSI-Foundation/tossi-nef (Apache-2.0)

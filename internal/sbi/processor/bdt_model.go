@@ -4,13 +4,13 @@
 package processor
 
 import (
-	"github.com/free5gc/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
 )
 
 // Northbound models for Background Data Transfer - 3GPP TS 29.122 clause 5.9.
 //
 // Hand-written for the same reason as cpprov_model.go and monevt_model.go:
-// free5gc/openapi carries the *southbound* TS 29.554 payloads (BdtReqData,
+// internal/lib/openapi carries the *southbound* TS 29.554 payloads (BdtReqData,
 // BdtPolicy, PcfBdtPolicyControlTransferPolicy) but nothing AF-facing. The types
 // that mean the same thing in both directions - UsageThreshold, TimeWindow,
 // NetworkAreaInfo, Snssai - are reused rather than redeclared.

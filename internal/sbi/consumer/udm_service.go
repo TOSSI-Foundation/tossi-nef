@@ -9,12 +9,12 @@ import (
 	"net/url"
 	"sync"
 
-	"github.com/free5gc/openapi"
-	"github.com/free5gc/openapi/models"
-	"github.com/free5gc/openapi/nrf/NFDiscovery"
-	"github.com/free5gc/openapi/udm/ParameterProvision"
-	"github.com/free5gc/openapi/udm/SubscriberDataManagement"
-	sbi_metrics "github.com/free5gc/util/metrics/sbi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFDiscovery"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udm/ParameterProvision"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/udm/SubscriberDataManagement"
+	sbi_metrics "github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics/sbi"
 
 	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
 )
@@ -34,7 +34,7 @@ type nudmService struct {
 // (3GPP TS 29.503 clause 6.6.3.2, and TS 29.504 clause 5.2.11 for the UDR hop
 // the UDM forwards it to).
 //
-// The generated ParameterProvision client in free5gc/openapi v1.2.4 sends the
+// The generated ParameterProvision client in internal/lib/openapi sends the
 // PpData object with Content-Type application/merge-patch+json instead, so a UDM
 // that implements the specified JSON Patch variant rejects it with
 // 400 "cannot unmarshal object into Go value of type []models.PatchItem".

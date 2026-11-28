@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/free5gc/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/h2non/gock.v1"

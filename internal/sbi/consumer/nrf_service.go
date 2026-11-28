@@ -12,11 +12,11 @@ import (
 
 	nef_context "github.com/TOSSI-Foundation/tossi-nef/internal/context"
 	"github.com/TOSSI-Foundation/tossi-nef/internal/logger"
-	"github.com/free5gc/openapi"
-	"github.com/free5gc/openapi/models"
-	"github.com/free5gc/openapi/nrf/NFDiscovery"
-	"github.com/free5gc/openapi/nrf/NFManagement"
-	sbi_metrics "github.com/free5gc/util/metrics/sbi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/models"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFDiscovery"
+	"github.com/TOSSI-Foundation/tossi-nef/internal/lib/openapi/nrf/NFManagement"
+	sbi_metrics "github.com/TOSSI-Foundation/tossi-nef/internal/lib/util/metrics/sbi"
 )
 
 const (
