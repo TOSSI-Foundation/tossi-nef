@@ -1,5 +1,4 @@
 <!--
-SPDX-FileCopyrightText: 2026 coRAN LABS Private Limited
 SPDX-FileCopyrightText: 2026 TOSSI Foundation
 SPDX-License-Identifier: Apache-2.0
 -->
@@ -18,5 +17,5 @@ keeps the upstream LICENSE.txt.
 | nas | https://github.com/free5gc/nas | v1.2.3 | Apache-2.0 | same |
 | ngap | https://github.com/free5gc/ngap | v1.1.3 | Apache-2.0 | same |
 
-Changes made by coRAN LABS Private Limited and the TOSSI Foundation (import paths and
+Changes made by the TOSSI Foundation (import paths and
 fixes) are recorded in the git history.
