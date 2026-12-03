@@ -1,7 +1,3 @@
-// SPDX-FileCopyrightText: 2019 Communication Service/Software Laboratory, National Chiao Tung University (free5GC)
-// SPDX-FileCopyrightText: 2026 TOSSI Foundation
-// SPDX-License-Identifier: Apache-2.0
-
 package processor
 
 import (
