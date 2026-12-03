@@ -1,0 +1,19 @@
+TOSSI Core NEF
+Copyright 2026 coRAN LABS Private Limited
+Copyright 2026 TOSSI Foundation
+
+This product is derived from the free5GC NEF (https://github.com/free5gc/nef),
+Copyright 2019 Communication Service/Software Laboratory, National Chiao Tung University
+(free5GC), licensed under the Apache License, Version 2.0 (LICENSE.txt).
+
+internal/lib/ contains copies of the free5GC openapi (v1.2.4), util (v1.3.2), aper (v1.1.1),
+nas (v1.2.3) and ngap (v1.1.3) libraries, same copyright holder, Apache-2.0. See
+internal/lib/UPSTREAM.md and the LICENSE.txt in each directory.
+
+Modified by coRAN LABS Private Limited and the TOSSI Foundation, 2026. Files with
+substantial changes carry the coRAN LABS Private Limited and TOSSI Foundation copyright
+lines below the original ones; every change is recorded in the git history.
+
+TOSSI Core is not affiliated with or endorsed by the Linux Foundation, the Open
+Networking Foundation, the Aether project, Intel, Canonical, free5GC or Edgecom.
+Their names are used only to say where the code comes from.
