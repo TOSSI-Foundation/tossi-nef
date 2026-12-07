@@ -1,175 +1,172 @@
-<!--
-SPDX-FileCopyrightText: 2026 TOSSI Foundation
-SPDX-License-Identifier: Apache-2.0
--->
+<!-- SPDX-FileCopyrightText: 2026 TOSSI Foundation -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# NEF
+<p align="center">
+  <img src="docs/images/tossi_logo.webp" width="96" alt="TOSSI logo">
+</p>
 
-The TOSSI Core Network Exposure Function.
+<h1 align="center">TOSSI Core NEF</h1>
 
-It adds four `Nnef_*` services, GPSI to SUPI identifier translation, and two fixes
-to defects that made the NEF undiscoverable and unable to reach the core's network
-functions. It was first verified against a physical handset on an srsRAN O-CU/O-DU
-split with a USRP B210, and is tested on TOSSI Core with UERANSIM and the scripts in
-[`deploy/`](deploy).
+<p align="center">
+  The Network Exposure Function of TOSSI Core: it gives application functions (AFs) controlled access to the 5G core.
+</p>
 
-## What a NEF is for
+<p align="center">
+  <a href="https://github.com/TOSSI-Foundation/TOSSI-CORE"><b>TOSSI Core</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://tossi.org/docs/">Documentation</a>
+  &nbsp;·&nbsp;
+  <a href="#build-from-source">Build from source</a>
+</p>
 
-A 5G core exposes nothing to the applications running over it, and that is deliberate. An
-application platform knows its devices by an external identifier, an MSISDN or an operator
-issued id. It does not learn the IMSI, it cannot see which cell a device is attached to,
-and it has no path into policy or the user plane.
+## Overview
 
-The NEF is the one place that boundary is allowed to open. 3GPP TS 23.502 clause 5.2.6
-defines 36 `Nnef_*` services as the sanctioned way to cross it. An application asks a
-question or makes a request, the NEF translates it, talks to the network function that
-owns the answer, and returns only what the application is entitled to see.
+An application platform knows its devices by an external identifier (GPSI), not by the SUPI, and has no direct
+access to the network functions of the core. The NEF is the point where this boundary opens. An AF sends a request
+to a northbound API of the NEF; the NEF translates the identifiers, calls the network function that owns the data
+or the decision (AMF, PCF, UDM or UDR), and returns only what the AF may see. The SUPI is not returned to the AF.
 
-## What this fork adds
+TOSSI Core NEF is based on the free5GC NEF.
 
-Upstream ships two services that are real: PFD Management and Traffic Influence. Four more
-are added here.
+| Item | Value |
+|---|---|
+| Go module | `github.com/TOSSI-Foundation/tossi-nef` |
+| Command | `nef -c config/nefcfg.yaml` |
+| Container port | 29505 (`EXPOSE` in the Dockerfile) |
+| Licence | Apache-2.0 |
 
-| Service | Northbound route | Spec | Backing NF |
+## What TOSSI adds
+
+The upstream NEF serves PFD Management and Traffic Influence. TOSSI adds these northbound APIs:
+
+| API | Route | Specification | Backing NF |
 |---|---|---|---|
-| **AsSessionWithQoS** | `/3gpp-as-session-with-qos/v1` | TS 29.122 clause 4.4 | PCF |
-| **MonitoringEvent** | `/3gpp-monitoring-event/v1` | TS 29.122 clause 5.3 | AMF |
-| **ParameterProvision** | `/3gpp-cp-parameter-provisioning/v1` | TS 29.122 clause 5.10 | UDM |
-| **BDTPNegotiation** | `/3gpp-bdt/v1` | TS 29.122 clause 5.9, TS 29.554 | PCF |
+| AsSessionWithQoS | `/3gpp-as-session-with-qos/v1` | TS 29.122 | PCF |
+| MonitoringEvent | `/3gpp-monitoring-event/v1` | TS 29.122 | AMF (Namf_EventExposure) |
+| ParameterProvision | `/3gpp-cp-parameter-provisioning/v1` | TS 29.122 | UDM |
+| BDT negotiation | `/3gpp-bdt/v1` | TS 29.122, TS 29.554 | PCF (Npcf_BDTPolicyControl) |
+| Sensing | `/3gpp-sensing/v1` | TS 29.522 | SenF |
 
-**AsSessionWithQoS** lets an application ask for quality of service on a named flow for a
-specific device, identified by IP filters rather than by guessing. The PCF binds the
-request to that device's live session, builds a PCC rule, and the SMF carries it to the
-user plane over PFCP. On the reference deployment this results in two new metering rules
-in the UPF's packet processing pipeline.
+Other TOSSI changes:
 
-**MonitoringEvent** answers where a device is and whether the network still holds a live
-registration for it. Both questions matter, because the AMF retains a device's last known
-cell after it leaves, so a location report on its own is not evidence the device is there.
-The second question is what distinguishes a device that is quiet from one that is gone.
+- **GPSI to SUPI translation** through the UDM (`id-translation-result`), used by all the new APIs and by Traffic Influence.
+- **Sensing relay**: requests to `3gpp-sensing` are relayed to a SenF, selected by NRF discovery and service area, or
+  set with `senfUri`. The SenF is called over HTTPS.
+- **NRF heart-beat**: the NEF now renews its NRF profile periodically and registers again when a heart-beat fails.
+  Before, the profile expired and other NFs (such as the SMF) could no longer discover the NEF.
+- **SBI port fix**: the port of an NF registered with an FQDN was lost in service discovery, so the NEF called the
+  wrong port. The port is now kept.
+- **AMF unsubscribe**: any 2xx answer to a DELETE is taken as success.
+- **Own copies of the free5GC libraries** in `internal/lib/` (openapi, util, aper, nas, ngap). See
+  [internal/lib/UPSTREAM.md](internal/lib/UPSTREAM.md).
+- **Container image** built from source on Alpine, with `tini` as PID 1 and a non-root user.
+- **Deploy and test kit** for TOSSI Core in [`deploy/`](deploy).
+- **TOSSI Core logging** with the logger of tossi-libs.
 
-**ParameterProvision** runs in the other direction. The application tells the network how a
-device behaves, that it wakes hourly, talks for sixty seconds and never moves, and the
-network stores it as subscriber data instead of guessing.
+## Interfaces
 
-**BDTPNegotiation** is a negotiation rather than a request. The application states how much
-data, for how many devices, and the window it would prefer. The network offers candidate
-windows and the application picks one, receiving a reference id to quote when the transfer
-starts.
+| Interface | Peer | Service and specification |
+|---|---|---|
+| Northbound (N33) | AF | `3gpp-*` APIs above, `3gpp-traffic-influence`, `3gpp-pfd-management` (TS 29.122, TS 29.522) |
+| SBI | SMF | `nnef-pfdmanagement` (Nnef_PFDManagement) |
+| SBI | AMF | Namf_EventExposure (TS 29.518) |
+| SBI | PCF | Npcf_PolicyAuthorization, Npcf_BDTPolicyControl (TS 29.554) |
+| SBI | UDM | Nudm_SDM, Nudm_ParameterProvision (TS 29.503) |
+| SBI | UDR | Nudr_DataRepository, application data (TS 29.504) |
+| SBI | NRF | Nnrf_NFManagement, Nnrf_NFDiscovery (TS 29.510) |
 
-### Identifier translation
+## Configuration
 
-Every new service needed the same thing first. An application addresses a device by GPSI.
-Every internal interface works in SUPI. This fork resolves one to the other through the
-UDM's `id-translation-result` and treats it as shared infrastructure rather than a per
-service concern, so it was also retrofitted into Traffic Influence, which previously had no
-way to accept an external identifier at all.
+The sample file is [`config/nefcfg.yaml`](config/nefcfg.yaml). Main settings of the `configuration` section:
 
-The SUPI never crosses the northbound boundary. An application asks about an MSISDN and is
-answered about an MSISDN.
+| Key | Use |
+|---|---|
+| `sbi` | Scheme, register and binding address, port and TLS files |
+| `nrfUri`, `nrfCertPem` | Address and certificate of the NRF |
+| `serviceList` | The services to serve: `nnef-pfdmanagement`, `nnef-oam`, `nnef-callback`, `3gpp-traffic-influence`, `3gpp-as-session-with-qos`, `3gpp-monitoring-event`, `3gpp-cp-parameter-provisioning`, `3gpp-bdt`, `3gpp-sensing` |
+| `senfUri` | Address of the SenF for `3gpp-sensing`, when it is not discovered through the NRF |
+| `nfInstanceId` | NF instance ID (or the `NEF_NF_INSTANCE_ID` environment variable) |
 
-### Two defects fixed
+Before deploying, note:
 
-**Dropped SBI port.** `searchNFServiceUri` tests the FQDN branches before the branch that
-appends the port, so any network function registered with an FQDN resolved to the scheme
-default. The NEF dialled `https://amf` on port 443 and timed out. Most network
-functions register an `ipv4Address` and no `fqdn`, which is why this had not surfaced.
+- The NEF certificate must be issued from the CA of the running TOSSI Core. A new install has a new CA.
+  `deploy/deploy-nef.sh` issues the certificate again from the live CA.
+- All AF subscriptions are held in memory. Run one replica only.
+- The NEF needs the TOSSI Core UDR, which serves the application data and BDT data routes the NEF writes to.
 
-**No NRF heartbeat.** The NEF registered once and then disappeared from the NRF after 243
-seconds, measured. This is invisible from inside the NEF, because it caches the URIs it has
-already discovered, so everything it initiates keeps working. What breaks is every other
-network function's ability to find the NEF, including the SMF locating
-`nnef-pfdmanagement` to fetch PFD notifications. After the fix the profile was still
-registered at 422 seconds with fifteen heartbeats recorded by the NRF.
+## Limitations
 
-A third change is in the `Dockerfile`: the helm chart invokes `/sbin/tini -- ./nef` and the
-upstream published image ships `tini`, but this Dockerfile did not install it, so a build
-from source broke that command.
+- ParameterProvision data is stored in the UDR, but the AMF does not use it yet.
+- BDT negotiation offers one candidate policy, which is the window the AF asked for.
+- MonitoringEvent supports one-time reports. Continuous reports need an AMF that sends notifications.
+- The AF-facing PFD API cannot create a new AF; a Traffic Influence request must create it first.
 
-## Layout of the changes
+## Build from source
 
-32 files, roughly 4,300 added lines.
+The module uses tossi-libs from a sibling folder (`replace ... => ../tossi-libs` in `go.mod`). Go 1.26 or later:
 
-```
-internal/sbi/api_qos.go         api_monevt.go  api_cpprov.go  api_bdt.go
-internal/sbi/processor/         qos.go  monevt.go  cpprov.go  bdt.go
-                                monevt_model.go  cpprov_model.go  bdt_model.go
-                                monevt_callback.go  monevt_test.go
-internal/sbi/consumer/          udm_service.go    Nudm_SDM, Nudm_ParameterProvision
-                                amf_service.go    Namf_EventExposure
-                                pcf_bdt_service.go  Npcf_BDTPolicyControl
-internal/context/               af_qos_subscription.go  af_monitoring_subscription.go
-                                af_cp_subscription.go   af_bdt_subscription.go
-```
+```sh
+git clone https://github.com/TOSSI-Foundation/tossi-libs
+git clone https://github.com/TOSSI-Foundation/tossi-nef
+cd tossi-nef
 
-The northbound models are hand written. `internal/lib/openapi` carries the southbound payloads
-but nothing application facing from TS 29.122. If this work is contributed upstream those
-models belong in `internal/lib/openapi`, generated from the specification, rather than hand
-maintained here.
-
-## Build
-
-```bash
-CGO_ENABLED=0 go build -o build/bin/nef ./cmd
-docker build -t tossi/nef:<tag> .
+make nf             # binary in build/bin/nef
+go test ./...
 ```
 
-Needs Go 1.26 or newer. The Dockerfile builds from source.
+Container image (tossi-libs is a second build context):
 
-Deployment manifests, the certificate issuing step and the test scripts live in
-[`deploy/`](deploy). The NEF needs the TOSSI Core UDR, which wires the application-data
-and bdt-data routes the NEF writes to.
+```sh
+docker build --build-context tossilibs=../tossi-libs -t tossi/nef:dev .
+```
 
-## Two things to know before deploying
+Deploy into a running TOSSI Core with `IMAGE=<image> deploy/deploy-nef.sh`. The `deploy/test-*.sh` scripts test each
+API.
 
-**The certificate must be reissued from the live TOSSI Core CA.** It is signed by the CA of
-one particular install, so a fresh TOSSI Core install means a fresh CA and a NEF that cannot
-complete TLS.
+## Project layout
 
-**All application state is held in memory.** Never run more than one replica and never
-enable the shipped HPA. Subscription identifiers only resolve on the pod that minted them.
+```text
+cmd/               main program
+config/            sample configuration
+deploy/            deploy script, manifest and test scripts for TOSSI Core
+internal/context/  NEF context and AF subscriptions
+internal/lib/      copies of the free5GC openapi, util, aper, nas and ngap libraries
+internal/sbi/      northbound and SBI routes, processors, consumers and notifier
+pkg/factory/       configuration loading
+pkg/service/       start-up
+```
 
-## What these services cannot do yet, and why
+## License
 
-None of the following is unfinished work in this NEF. Three are capabilities TOSSI Core has
-never implemented and one is a property of a single UPF topology. All four were checked
-against the latest upstream.
+Licensed under the Apache License, Version 2.0 (see [LICENSE.txt](LICENSE.txt)). This repository contains code from
+the projects listed in References; their copyright notices are kept in the source files and in [NOTICE](NOTICE).
 
-**ParameterProvision has no consumer.** `ExpectedUeBehaviour` appears nowhere in TOSSI Core's
-AMF. The data is written correctly to the UDR and the chain stops there. Closing it means
-implementing paging optimisation in the AMF.
+## References
 
-**BDT has no consumer, and the PCF makes no real decision.** No network function reads
-`bdtData` but the PCF that wrote it, and `getDefaultTransferPolicy` returns the
-application's own requested window back as the recommendation. Exactly one candidate is
-ever offered and it is always the one asked for. The negotiation is structurally real, with
-a real reference id and a persisted selection, but nothing is being shifted off peak.
-
-**MonitoringEvent is limited to the one shot mode.** TOSSI Core's AMF has no outbound
-notification sender; it stores `eventNotifyUri` and never posts to it. One shot is itself a
-mode TS 29.122 defines, so the service is complete for it, and the relay handler for
-continuous notifications is implemented here and works against a compliant AMF.
-
-**Traffic Influence steering cannot be demonstrated.** The policy reaches the UPF. The
-effect cannot be shown because a DNAI has nowhere to point when there is only one UPF.
-
-One further gap, and it is ours. The application facing PFD API cannot create its own AF,
-because `PostPFDManagementTransactions` calls `GetAf()` and returns 404 instead of
-`NewAf()`. On a stock chart with Traffic Influence disabled the entire PFD API is therefore
-unreachable, and the current workaround is to issue a Traffic Influence POST first to
-bootstrap the AF.
-
-Separately, the QoS flow that reaches the UPF carries no bitrate, because TOSSI Core's PCF
-ignores `qosReference` entirely. Real metering rules are installed with no rate attached to
-them. Mapping `qosReference` onto `marBwUl` and `marBwDl` on the media components would
-close this, and the PCF does honour those fields.
-
-## Reference
-
-- 3GPP TS 23.502 clause 5.2.6, NEF services and procedures
-- 3GPP TS 29.122, northbound application APIs
-- 3GPP TS 29.522, traffic influence
-- 3GPP TS 29.554, background data transfer policy
-- 3GPP TS 29.503 and TS 29.504, UDM and UDR
-- 3GPP TS 29.518, AMF event exposure
-- Source: https://github.com/TOSSI-Foundation/tossi-nef (Apache-2.0)
+| Project | Use in this repository | Licence |
+|---|---|---|
+| [free5GC NEF](https://github.com/free5gc/nef) | Upstream project this NEF is forked from | Apache-2.0 |
+| [free5GC openapi](https://github.com/free5gc/openapi) | Copy in `internal/lib/openapi` (v1.2.4) | Apache-2.0 |
+| [free5GC util](https://github.com/free5gc/util) | Copy in `internal/lib/util` (v1.3.2) | Apache-2.0 |
+| [free5GC aper](https://github.com/free5gc/aper) | Copy in `internal/lib/aper` (v1.1.1) | Apache-2.0 |
+| [free5GC nas](https://github.com/free5gc/nas) | Copy in `internal/lib/nas` (v1.2.3) | Apache-2.0 |
+| [free5GC ngap](https://github.com/free5gc/ngap) | Copy in `internal/lib/ngap` (v1.1.3) | Apache-2.0 |
+| [tossi-libs](https://github.com/TOSSI-Foundation/tossi-libs) | Logger | Apache-2.0 |
+| [tossi-senf](https://github.com/TOSSI-Foundation/tossi-senf) | SenF that serves the sensing requests | Apache-2.0 |
+| [tossi-udr](https://github.com/TOSSI-Foundation/tossi-udr) | Stores the application and BDT data | Apache-2.0 |
+| [Gin](https://github.com/gin-gonic/gin) | HTTP server | MIT |
+| [logrus](https://github.com/sirupsen/logrus) | Logging | MIT |
+| [zap](https://go.uber.org/zap) | Logging | MIT |
+| [golang-jwt](https://github.com/golang-jwt/jwt) | OAuth2 access token claims (in `internal/lib/openapi`) | MIT |
+| [govalidator](https://github.com/asaskevich/govalidator) | Configuration validation | MIT |
+| [Prometheus Go client](https://github.com/prometheus/client_golang) | Metrics | Apache-2.0 |
+| [OpenTelemetry Go Contrib](https://go.opentelemetry.io/contrib) | HTTP instrumentation | Apache-2.0 |
+| [urfave/cli](https://github.com/urfave/cli) | Command line | MIT |
+| 3GPP TS 23.502 | Procedures for the 5G System (clause 5.2.6, NEF services) | Specification |
+| 3GPP TS 29.122 | T8 reference point for Northbound APIs | Specification |
+| 3GPP TS 29.522 | Network Exposure Function Northbound APIs | Specification |
+| 3GPP TS 29.554 | Background Data Transfer Policy Control Service | Specification |
+| 3GPP TS 29.503 | Unified Data Management Services | Specification |
+| 3GPP TS 29.504 | Unified Data Repository Services | Specification |
+| 3GPP TS 29.518 | Access and Mobility Management Services | Specification |
+| 3GPP TS 29.510 | Network Function Repository Services | Specification |
